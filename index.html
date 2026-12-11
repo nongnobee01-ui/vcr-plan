@@ -76,7 +76,7 @@ button.pri{background:var(--red);border-color:var(--red);color:#fff}
   <div class="seg" id="fitMode"><button type="button" data-v="race" class="on">ผลวิ่ง/แข่งล่าสุด</button><button type="button" data-v="test">เทสต์ 30 นาที</button></div>
   <div id="fitRace" class="two">
     <div><label for="rdist">ระยะ</label><select id="rdist"><option value="5">5 กม.</option><option value="10">10 กม.</option><option value="21.0975">ฮาล์ฟ 21.1</option><option value="42.195">มาราธอน 42.2</option></select></div>
-    <div><label for="rtime">เวลา (ชม:นาที:วินาที)</label><input id="rtime" placeholder="0:55:00"></div>
+    <div><label for="rtime">เวลา (ชม:นาที:วินาที)</label><input id="rtime" placeholder="เช่น 0:49:48"></div>
   </div>
   <div id="fitTest" hidden><label for="tdist">วิ่งเต็มที่ 30 นาที ได้ระยะ (เมตร)</label><input id="tdist" type="number" inputmode="numeric" placeholder="เช่น 5940"></div>
   <div class="two">
@@ -115,7 +115,7 @@ button.pri{background:var(--red);border-color:var(--red);color:#fff}
 .tl div{flex:1;position:relative;border-right:1px solid var(--card)}.tl .flag{position:absolute;inset:auto 0 0;text-align:center;font-size:15px;line-height:34px}
 .leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute)}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mute);font-weight:600}
-td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td.n+td:not(.n),th.n+th:not(.n){padding-left:20px}td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ok{color:#2f8a4b}.warn{color:#b9770e}.bad{color:var(--red)}
 .empty{color:var(--mute);padding:30px 0;text-align:center}
 </style>
@@ -166,7 +166,11 @@ const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
 const thD=d=>d.getDate()+' '+TH[d.getMonth()];
 const hms=t=>{t=Math.round(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
 const pace=v=>{const s=Math.round(1000/v);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-const parseT=s=>{const p=String(s).trim().split(':').map(Number);if(p.some(isNaN)||!p.length)return 0;return p.length===3?p[0]*3600+p[1]*60+p[2]:p.length===2?p[0]*60+p[1]:p[0]*60};
+const parseT=(s,km)=>{s=String(s??'').trim().replace(/ชั่วโมง|ชม\.?|h/gi,':').replace(/นาที|น\.|m(?!s)/gi,':').replace(/วินาที|วิ\.?|s/gi,'').replace(/[.,;'"\s]+/g,':').replace(/:+/g,':').replace(/^:|:$/g,'');
+  if(!s)return 0;const p=s.split(':').map(Number);if(p.some(x=>isNaN(x)||x<0)||p.length>3)return NaN;
+  if(p.length===3)return p[1]<60&&p[2]<60?p[0]*3600+p[1]*60+p[2]:NaN;
+  if(p.length===2)return p[1]>=60?NaN:(km>=15?p[0]*3600+p[1]*60:p[0]*60+p[1]);
+  return km>=15&&p[0]<=12?p[0]*3600:p[0]*60};
 const durTh=m=>{m=Math.round(m);const h=Math.floor(m/60);return (h?h+' ชม. ':'')+(m%60?m%60+' นาที':'')};
 
 let S={fit:'race',races:[]};
@@ -181,15 +185,15 @@ function drawRaces(){$('races').innerHTML=S.races.map((r,i)=>`<div class="race">
 <div class="two"><div><label>วันแข่ง</label><input data-k="date" type="date" value="${esc(r.date)}"></div><div><label>ชื่องาน</label><input data-k="name" maxlength="40" value="${esc(r.name)}"></div></div>
 <div class="three"><div><label>ระยะ</label><select data-k="dist">${Object.entries(DIST).map(([k,v])=>`<option value="${k}"${k===String(r.dist)?' selected':''}>${v}</option>`).join('')}</select></div>
 <div><label>ความสำคัญ</label><select data-k="pri"><option value="A"${r.pri==='A'?' selected':''}>หลัก</option><option value="B"${r.pri==='B'?' selected':''}>รอง</option></select></div>
-<div><label>เวลาเป้า</label><input data-k="target" placeholder="ไม่ใส่ก็ได้" value="${esc(r.target)}"></div></div></div>`).join('')||'<p class="hint">ยังไม่มีงานแข่ง</p>'}
+<div><label>เวลาเป้า</label><input data-k="target" placeholder="เช่น 3:50:00" value="${esc(r.target)}"></div></div></div>`).join('')||'<p class="hint">ยังไม่มีงานแข่ง</p>'}
 
 /* ---------- คำนวณ ---------- */
 function model(){
   const age=+S.age||35,hrmax=+S.hrmax||Math.round(208-0.7*age),rhr=+S.rhr||60,hrr=hrmax-rhr;
   let v=0;
-  if(S.fit==='test'){v=(+S.tdist||0)/1800}else{const d=+S.rdist*1000,t=parseT(S.rtime);if(d&&t)v=d*Math.pow(1800/t,1/1.06)/1800}
+  if(S.fit==='test'){v=(+S.tdist||0)/1800}else{const d=+S.rdist*1000,t=parseT(S.rtime,+S.rdist);if(d&&t>0)v=d*Math.pow(1800/t,1/1.06)/1800}
   if(!v||v<1.5||v>7)return null;
-  const D30=v*1800,pred=km=>1800*Math.pow(km*1000/D30,1.06);
+  const D30=v*1800,pred=km=>1800*Math.pow(km*1000/D30,km>30?1.07:1.06); /* มาราธอนใช้เลขชี้กำลัง 1.07: สูตร Riegel 1.06 มักเร็วเกินจริงสำหรับนักวิ่งทั่วไปที่ระยะ 42K */
   const rp=km=>km*1000/pred(km);
   const hr=(a,b)=>Math.round(rhr+a*hrr)+(b?'–'+Math.round(rhr+b*hrr):'');
   const T=[[.7,.55],[.8,.71],[.85,.74],[.9,.76],[.97,.85],[1,.89],[1.1,.95]],hf=p=>{p=Math.min(1.1,Math.max(.7,p));for(let i=1;i<T.length;i++)if(p<=T[i][0]){const [a,x]=T[i-1],[b,y]=T[i];return x+(y-x)*(p-a)/(b-a)}return .95};
@@ -324,8 +328,8 @@ function render(){
   <div class="ladder" role="list">${order.map(k=>{const z=M.Z[k];const w=Math.round((z.v-minV)/(maxV-minV)*100);return `<div class="rung" role="listitem"><span class="code">${k}</span><i class="${['MRP','HMRP','10KRP'].includes(k)?'k':''}" style="width:${Math.max(6,w)}%" title="${esc(z.n)}"></i><em>${z.pace}</em><small>HR ${z.hr}</small></div>`}).join('')}</div>
   <p class="hint">แถบยิ่งยาวยิ่งเร็ว · แถบเข้ม = เพซแข่ง</p>`;
   const rs=S.races.filter(r=>r.date&&r.dist);
-  if(rs.length){h+=`<h2 style="margin-top:18px">เวลาคาดการณ์</h2><div class="scroll"><table class="stack"><thead><tr><th>งาน</th><th>วันที่</th><th>ระยะ</th><th>คาดการณ์</th><th>เป้า</th><th>ประเมิน</th></tr></thead><tbody>${rs.map(r=>{const km=+r.dist,p=M.pred(km),tg=parseT(r.target);let ev='—';if(tg){const g=(p-tg)/p;ev=g<=.02?'<span class="ok">ทำได้</span>':g<=.05?'<span class="warn">ท้าทาย</span>':'<span class="bad">ยังเร็วไป</span>'}return `<tr><td>${esc(r.name||DIST[km])} ${r.pri==='A'?'⭐':''}</td><td>${r.date?thD(parseD(r.date)):''}</td><td>${DIST[km]}</td><td class="n">${hms(p)} (${pace(km*1000/p)})</td><td class="n">${tg?hms(tg):'—'}</td><td>${ev}</td></tr>`}).join('')}</tbody></table></div>
-  <p class="hint">คาดการณ์จากอากาศเย็น วิ่งบนทางเรียบ · อากาศร้อน 28°C+ ช้าลง ~3–6%</p>`}
+  if(rs.length){h+=`<h2 style="margin-top:18px">เวลาคาดการณ์</h2><div class="scroll"><table class="stack"><thead><tr><th>งาน</th><th>วันที่</th><th>ระยะ</th><th class="n">คาดการณ์</th><th class="n">เป้า</th><th>ประเมิน</th></tr></thead><tbody>${rs.map(r=>{const km=+r.dist,p=M.pred(km),tg=parseT(r.target,km);let ev=r.target&&String(r.target).trim()?'<span class="bad">อ่านเวลาเป้าไม่ออก ใส่แบบ 3:50:00</span>':'<span class="hint">ใส่เวลาเป้าเพื่อประเมิน</span>';if(tg>0){const g=(p-tg)/p;ev=g<=.02?'<span class="ok">ทำได้</span>':g<=.05?'<span class="warn">ท้าทาย</span>':'<span class="bad">ยังเร็วไป</span>'}return `<tr><td>${esc(r.name||DIST[km])} ${r.pri==='A'?'⭐':''}</td><td>${r.date?thD(parseD(r.date)):''}</td><td>${DIST[km]}</td><td class="n">${hms(p)} (${pace(km*1000/p)})</td><td class="n">${tg>0?hms(tg):'—'}</td><td>${ev}</td></tr>`}).join('')}</tbody></table></div>
+  <p class="hint">คาดการณ์จากอากาศเย็น วิ่งบนทางเรียบ และซ้อมครบตามแผน · อากาศร้อน 28°C+ ช้าลง ~3–6% · ประเมิน: ทำได้ = เป้าช้ากว่าหรือใกล้คาดการณ์ (≤2%) · ท้าทาย = เร็วกว่า 2–5% · ยังเร็วไป = เร็วกว่าเกิน 5%</p>`}
   if(R&&R.err)h+=`<p class="bad">${esc(R.err)}</p>`;
   if(R&&R.W){const wk=R.W.map(w=>w.days.reduce((s,d)=>s+(d.race?0:d.km||0),0)),pk=Math.max(...wk),pm=Math.max(...R.W.map(w=>w.days.reduce((s,d)=>s+(d.race?0:d.m||0),0)));
     h+=`<h2 style="margin-top:18px">ปริมาณซ้อม</h2><div class="big"><div><b>${Math.round(pk)}</b> <span>กม./สัปดาห์ สูงสุด</span></div><div><b>${durTh(pm)}</b> <span>เวลาวิ่ง/สัปดาห์ สูงสุด</span></div><div><b>${R.peakL}'</b> <span>ลองรันยาวสุด</span></div></div>
@@ -335,7 +339,7 @@ function render(){
   $('sum').innerHTML=h;
   $('weeks').innerHTML=R&&R.W?R.W.map(w=>{const tot=w.days.reduce((s,d)=>s+(d.m||0),0),sc=w.days.reduce((s,d)=>s+(d.s?d.s.m:0),0),km=w.days.reduce((s,d)=>s+(d.km||0),0);
     return `<details class="wk"${w.i<2?' open':''}><summary><h3>สัปดาห์ ${w.i+1}</h3><span class="tag" style="background:${PH[w.ph][1]}">${PH[w.ph][0]}</span><span>${thD(w.ws)} – ${thD(addD(w.ws,6))}</span><span>วิ่ง ${durTh(tot)} · ~${Math.round(km)} กม.${w.days.some(d=>d.race)?' (รวมวันแข่ง)':''}${sc?' · เวท '+sc+' นาที':''}</span></summary>
-    <div class="in scroll"><table class="stack"><thead><tr><th>วัน</th><th>โปรแกรม</th><th>นาที</th><th>กม.</th><th>เพซ /กม.</th><th>HR</th><th>รายละเอียด</th></tr></thead><tbody>${w.days.map(d=>{const z=M.Z[d.c];return `<tr class="${d.race?'race-row':''}"><td>${DOW[d.date.getDay()]} ${thD(d.date)}</td><td class="code">${d.c==='RACE'?'แข่ง':d.c==='REST'?(d.s?'':'พัก'):d.c}${d.s?(d.c==='REST'?'':' + ')+d.s.c:''}</td><td class="n">${d.m||''}</td><td class="n">${d.km?d.km.toFixed(1):''}</td><td class="n">${z&&d.c!=='SPR'?z.pace:d.c==='SPR'?M.Z.SCR.pace:''}</td><td class="n">${z?z.hr:d.c==='SPR'?M.Z.SCR.hr:''}</td><td>${esc(d.t)}${d.s?`<div class="sc"><b>${d.s.c==='CORE'?'🧘':'🏋️'} ${esc(d.s.n)} ${d.s.m}' · ${esc(d.s.when)}</b><br>${esc(d.s.x)}</div>`:''}</td></tr>`}).join('')}</tbody></table></div></details>`}).join(''):'<p class="empty">เพิ่มงานแข่งอย่างน้อย 1 งานเพื่อสร้างตาราง</p>';
+    <div class="in scroll"><table class="stack"><thead><tr><th>วัน</th><th>โปรแกรม</th><th class="n">นาที</th><th class="n">กม.</th><th class="n">เพซ /กม.</th><th class="n">HR</th><th>รายละเอียด</th></tr></thead><tbody>${w.days.map(d=>{const z=M.Z[d.c];return `<tr class="${d.race?'race-row':''}"><td>${DOW[d.date.getDay()]} ${thD(d.date)}</td><td class="code">${d.c==='RACE'?'แข่ง':d.c==='REST'?(d.s?'':'พัก'):d.c}${d.s?(d.c==='REST'?'':' + ')+d.s.c:''}</td><td class="n">${d.m||''}</td><td class="n">${d.km?d.km.toFixed(1):''}</td><td class="n">${z&&d.c!=='SPR'?z.pace:d.c==='SPR'?M.Z.SCR.pace:''}</td><td class="n">${z?z.hr:d.c==='SPR'?M.Z.SCR.hr:''}</td><td>${esc(d.t)}${d.s?`<div class="sc"><b>${d.s.c==='CORE'?'🧘':'🏋️'} ${esc(d.s.n)} ${d.s.m}' · ${esc(d.s.when)}</b><br>${esc(d.s.x)}</div>`:''}</td></tr>`}).join('')}</tbody></table></div></details>`}).join(''):'<p class="empty">เพิ่มงานแข่งอย่างน้อย 1 งานเพื่อสร้างตาราง</p>';
 }
 function asText(csv){if(!LAST||!LAST.R||!LAST.R.W)return '';const {M,R}=LAST,L=[];
   if(csv)L.push('date,week,phase,program,minutes,km,pace,hr,details,strength_min,strength');else L.push(`แผนซ้อม VCR ${S.name||''} — VCR ${M.v.toFixed(2)} m/s (${M.Z.VCR.pace}/กม.)`);
