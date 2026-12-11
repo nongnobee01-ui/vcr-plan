@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+:root{--red:#c8442b;--ink:#1d1f24;--mute:#62666e;--line:#e4ded8;--bg:#f7f4f1}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 Sarabun,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--ink);color:#fff;padding:16px 20px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:22px}header a{color:#f0a48f}
+main{padding:16px 20px;max-width:1300px;margin:0 auto}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+select,input,textarea,button{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+button{cursor:pointer;font-weight:600}button.pri{background:var(--red);border-color:var(--red);color:#fff}
+.cards{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:170px}
+.card b{display:block;font-size:16px}.card span{color:var(--mute);font-size:13px}
+.item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.item h3{margin:0 0 4px;font-size:16px}.meta{color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:4px 14px;margin:8px 0;font-size:14px}
+.grid div span{color:var(--mute)}
+.v-ok{color:#2f8a4b;font-weight:600}.v-warn{color:#b9770e;font-weight:600}.v-bad{color:var(--red);font-weight:600}
+.flags{font-size:14px;margin:4px 0}textarea{width:100%;min-height:60px}
+.saved{color:#2f8a4b;font-size:13px;margin-left:8px}
+.empty{color:var(--mute);padding:30px;text-align:center}
+</style>
+</head>
+<body>
+<header><h1>การบ้านนักวิ่ง · แดชบอร์ดโค้ช</h1><span id="sheet"></span></header>
+<main>
+  <div class="cards" id="cards"></div>
+  <div class="bar">
+    <select id="who"><option value="">นักวิ่งทุกคน</option></select>
+    <select id="show"><option value="all">ทั้งหมด</option><option value="todo">ยังไม่คอมเมนต์</option><option value="warn">มีคำเตือน</option></select>
+    <button id="reload">โหลดใหม่</button>
+  </div>
+  <div id="list"><p class="empty">กำลังโหลด…</p></div>
+</main>
+<script>
+{
+let ALL=[];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const vcls=v=>/ตามแผน|ดี/.test(v)?'v-ok':/หนัก|เกิน|เจ็บ/.test(v)?'v-bad':'v-warn';
+function load(){$('list').innerHTML='<p class="empty">กำลังโหลด…</p>';google.script.run.withSuccessHandler(d=>{ALL=d;fill();draw()}).withFailureHandler(e=>$('list').innerHTML='<p class="empty">โหลดไม่ได้: '+esc(e.message)+'</p>').coachList()}
+function fill(){const names=[...new Set(ALL.map(x=>x.name))].sort();const cur=$('who').value;$('who').innerHTML='<option value="">นักวิ่งทุกคน ('+names.length+')</option>'+names.map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join('');
+  const by={};ALL.forEach(x=>{const o=by[x.name]=by[x.name]||{n:0,warn:0,last:'',todo:0};o.n++;if(x.flags)o.warn++;if(!x.coach_comment)o.todo++;if(x.date>o.last)o.last=x.date});
+  $('cards').innerHTML=Object.entries(by).sort((a,b)=>b[1].last.localeCompare(a[1].last)).map(([n,o])=>`<div class="card"><b>${esc(n)}</b><span>ส่งล่าสุด ${esc(o.last)} · ${o.n} ครั้ง · เตือน ${o.warn} · รอตอบ ${o.todo}</span></div>`).join('')||''}
+function draw(){const w=$('who').value,s=$('show').value;const L=ALL.filter(x=>(!w||x.name===w)&&(s==='all'||(s==='todo'&&!x.coach_comment)||(s==='warn'&&x.flags)));
+  $('list').innerHTML=L.length?L.map(x=>`<div class="item"><h3>${esc(x.name)} · ${esc(x.date)} · ${esc(x.program)}</h3>
+  <div class="meta">ส่งเมื่อ ${esc(x.submitted_at)}</div>
+  <div class="grid"><div><span>แผน</span><br>${esc(x.plan_min)}' ~${esc(x.plan_km)} กม. @${esc(x.plan_pace)} HR ${esc(x.plan_hr)}</div>
+  <div><span>ทำจริง</span><br>${esc(x.km)} กม. ${esc(x.time)} (${esc(x.pace)}/กม.)</div>
+  <div><span>HR เฉลี่ย / สูงสุด</span><br>${esc(x.hr_avg)} / ${esc(x.hr_max)}</div><div><span>RPE · ขา</span><br>${esc(x.rpe)} · ${esc(x.legs)}</div></div>
+  <div class="flags">ผลวิเคราะห์อัตโนมัติ: <span class="${vcls(x.verdict)}">${esc(x.verdict)}</span>${x.flags?'<br>⚠️ '+esc(x.flags).replace(/ \| /g,'<br>⚠️ '):''}</div>
+  ${x.note?`<div class="flags">💬 นักวิ่ง: ${esc(x.note)}</div>`:''}
+  <textarea data-id="${esc(x.id)}" placeholder="คอมเมนต์ถึงนักวิ่ง">${esc(x.coach_comment)}</textarea>
+  <button class="pri" data-save="${esc(x.id)}">บันทึกคอมเมนต์</button><span class="saved" id="s-${esc(x.id)}">${x.commented_at?'ตอบแล้ว '+esc(x.commented_at):''}</span></div>`).join(''):'<p class="empty">ยังไม่มีการบ้าน</p>'}
+$('list').onclick=e=>{const b=e.target.closest('[data-save]');if(!b)return;const id=b.dataset.save,t=document.querySelector(`textarea[data-id="${id}"]`).value;b.disabled=true;
+  google.script.run.withSuccessHandler(()=>{b.disabled=false;$('s-'+id).textContent='บันทึกแล้ว ✓';const x=ALL.find(y=>y.id===id);if(x){x.coach_comment=t;x.commented_at='เมื่อสักครู่'}fill()}).withFailureHandler(er=>{b.disabled=false;$('s-'+id).textContent='บันทึกไม่ได้: '+er.message}).coachComment(id,t)};
+$('who').onchange=draw;$('show').onchange=draw;$('reload').onclick=load;
+google.script.run.withSuccessHandler(u=>$('sheet').innerHTML=`<a href="${esc(u)}" target="_blank">เปิดชีทข้อมูล</a>`).sheetUrl();
+load();
+}
+</script>
+</body>
+</html>
