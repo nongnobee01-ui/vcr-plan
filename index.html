@@ -313,10 +313,15 @@ function week(M,o){
   else if(L){const fin=A.km>40&&ph==='spec'&&!alt?Math.min(40,25+5*Math.floor(k/2)):A.km>20&&A.km<40&&ph==='spec'&&!alt?15:0,fc=A.km>40?'MRP':'HMRP';
     out[LD]={c:'SCR',m:L,long:true,t:fin?`ลองรัน: ${L-fin}' SCR → ${fin}' สุดท้าย @${fc} ฝึกกินเจล/น้ำตามแผนวันแข่ง`:ph==='taper'?'ลองรันสั้นลง คุม HR':'ลองรันต่อเนื่อง คุม HR ตามโซน',km:fin?km(L-fin,'SCR')+km(fin,fc):km(L,'SCR')}}
   const easy=run.filter(d=>d!==Qd&&d!==LD&&!out[d]),arrM=V>330?40:30,isA=(d,j)=>d===(LD+1)%7||(j===easy.length-1&&days>=5);
-  const nA=easy.filter(isA).length,nE=easy.length-nA;let left=V-(Q?Q.m:0)-L-nA*arrM;
+  /* วิ่งยาวกลางสัปดาห์ (medium-long แบบ Pfitzinger): มาราธอน/ฮาล์ฟ วิ่ง 5+ วัน ปริมาณพอ — เพิ่มความอึดโดยไม่ต้องยืดลองรันวันอาทิตย์ */
+  const mlOn=days>=5&&!o.dl&&!ext&&!inW.length&&L&&(ph==='spec'||(ph==='base'&&build>=4))&&((A.km>40&&V>=330)||(A.km>20&&A.km<40&&V>=280));
+  const mlDay=mlOn?[4,3].find(d=>easy.includes(d)&&!isA(d,easy.indexOf(d))):undefined,mlM=mlDay!==undefined?Math.max(60,Math.min(A.km>40?90:75,r5(L*.6))):0;
+  const nA=easy.filter(isA).length,nE=easy.length-nA-(mlM?1:0);let left=V-(Q?Q.m:0)-L-nA*arrM-mlM;
+  let jE=0;
   easy.forEach((d,j)=>{if(isA(d,j)){out[d]={c:'ARR',m:arrM,t:'วิ่งฟื้นตัวเบามาก หายใจทางจมูกได้',km:km(arrM,'ARR')};return}
-    const m=Math.max(30,Math.min(90,r5(left/Math.max(1,nE))));const c=ph==='spec'&&V>300&&j===0?'SCR85':'SCR';
-    out[d]={c,m,t:c==='SCR85'?'85% VCR ถ้า HR เกินให้ลดเพซ':(j===0&&ph!=='race'&&ph!=='rec'?'+ strides 6x20" ท้ายวิ่ง + ดริลล์ 5\'':''),km:km(m,c)}});
+    if(d===mlDay){out[d]={c:'SCR',m:mlM,t:`วิ่งยาวกลางสัปดาห์ (medium-long) ${mlM}' คุม HR โซน SCR — ไม่ต้องเร่ง ช่วยเพิ่มความอึดโดยไม่ต้องยืดลองรัน`,km:km(mlM,'SCR')};return}
+    const m=Math.max(30,Math.min(90,r5(left/Math.max(1,nE))));const c=ph==='spec'&&V>300&&jE===0&&!mlM?'SCR85':'SCR';
+    out[d]={c,m,t:c==='SCR85'?'85% VCR ถ้า HR เกินให้ลดเพซ':(jE===0&&ph!=='race'&&ph!=='rec'?'+ strides 6x20" ท้ายวิ่ง + ดริลล์ 5\'':''),km:km(m,c)};jE++});
   if(ph==='rec'){out={};[[3,'ARR',25,'ถ้าขายังหนักให้พักต่อ'],[5,'ARR',30,''],[LD,'SCR',A.km>40?40:50,'กลับมาวิ่งต่อเนื่องเบาๆ']].forEach(([d,c,m,t])=>out[d]={c,m,t,km:km(m,c)})}
   const res=[];
   for(const d of order){const date=addD(ws,(d+6)%7);
