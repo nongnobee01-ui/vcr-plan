@@ -83,12 +83,12 @@ function submit_(r) {
   let row = -1;
   for (let i = 1; i < v.length; i++) if (v[i][2] === k && String(v[i][4]) === x.date) { row = i + 1; break; }
   const id = row > 0 ? v[row - 1][0] : Utilities.getUuid().slice(0, 8);
-  const out = [id, new Date(), k, clip_(r.name, 60), x.date, clip_(x.program, 80), num_(x.plan_min), num_(x.plan_km),
-    clip_(x.plan_pace, 12), clip_(x.plan_hr, 20), num_(x.km), clip_(x.time, 12), clip_(x.pace, 12), num_(x.hr_avg),
+  const t_ = function (v, n) { v = clip_(v, n); return v ? "'" + v : ''; }; // เก็บเป็นข้อความ กันชีทแปลง 45:10 เป็นเวลา 45 ชม.
+  const out = [id, new Date(), k, clip_(r.name, 60), t_(x.date, 10), clip_(x.program, 80), num_(x.plan_min), num_(x.plan_km),
+    t_(x.plan_pace, 12), clip_(x.plan_hr, 20), num_(x.km), t_(x.time, 12), t_(x.pace, 12), num_(x.hr_avg),
     num_(x.hr_max), num_(x.rpe), clip_(x.legs, 12), clip_(x.note, 500), clip_(x.verdict, 40), clip_(x.flags, 400)];
   if (row > 0) sh.getRange(row, 1, 1, out.length).setValues([out]);
   else sh.appendRow(out.concat(['', '']));
-  sh.getRange(row > 0 ? row : sh.getLastRow(), 5).setNumberFormat('@');
   return { ok: true, id: id, updated: row > 0 };
 }
 
