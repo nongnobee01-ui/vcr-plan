@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>วางแผนซ้อมวิ่งด้วย VCR</title>
+<meta name="claude:search" content="เครื่องมือวางแผนซ้อมวิ่งตามระบบ Critical Velocity (VCR) ภาษาไทย นักวิ่งกรอกข้อมูลตัวเอง ผลวิ่งล่าสุด และงานแข่งที่จะลงพร้อมระยะ แล้วได้โซนเพซ โซนหัวใจ เวลาคาดการณ์ และตารางซ้อมรายสัปดาห์จนถึงวันแข่ง หน้าตาเหมือนบัตรบิบวิ่งบนพื้นสีลู่ยาง มีแถบไทม์ไลน์ช่วงฝึกและบันไดโซนเพซ">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"%3E%3Crect width="64" height="64" rx="14" fill="#c8442b"/%3E%3Cpath d="M17 20l15 26 15-26" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/%3E%3Cpath d="M12 52h40" stroke="#fff" stroke-opacity=".45" stroke-width="3" stroke-linecap="round"/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#c8442b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;700&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ตรง ชัด แบบโค้ชลู่วิ่ง ใช้งานได้ทันที
+   IDEA: บิบวิ่ง + กระดานตารางซ้อมข้างลู่
+   PICTURE: ผลลัพธ์สด: VCR ตัวใหญ่ บันไดโซนเพซ และไทม์ไลน์ช่วงฝึกถึงวันแข่ง
+   COLOUR/TYPE: แดงลู่ยาง #c8442b เด่น, ถ่าน #1d1f24, ขาว; Kanit หัวเรื่อง + Sarabun เนื้อความ
+   LAYOUT: ฟอร์มคอลัมน์เดียวซ้าย ผลลัพธ์ขวา; ต่ำกว่า 900px เรียงซ้อน ตารางรายสัปดาห์เต็มกว้างด้านล่าง */
+:root{color-scheme:light dark;--bg:light-dark(#f7f4f1,#141517);--card:light-dark(#fff,#1e2023);--ink:light-dark(#1d1f24,#eef0f2);--mute:light-dark(#62666e,#a3a8b0);--line:light-dark(#e4ded8,#30333a);--red:#c8442b;--red2:light-dark(#fbe7e2,#3a1f19);--blue:light-dark(#2d5d8a,#7fb2df)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sarabun,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Kanit,Sarabun,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute)}.stack td:empty{display:none}.stack td.n{text-align:start}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<style>
+.top{background:var(--red);color:#fff}.top .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(30px,4.6vw,48px)}.top p{margin:6px 0 0;max-width:62ch;opacity:.92}
+.grid{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card h2{font-size:21px;margin-bottom:12px}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+input,select{width:100%;font:inherit;font-size:16px;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1}.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.race{border:1px solid var(--line);border-radius:12px;padding:4px 12px 12px;margin-top:12px;position:relative}
+.race .x{position:absolute;top:6px;right:6px;min-height:36px;padding:4px 10px;font-size:13px}
+.sample{font-size:13px;color:var(--mute);margin:0 0 8px}
+</style>
+<header class="band top"><div class="wrap">
+  <div><h1>วางแผนซ้อมวิ่งด้วย VCR</h1>
+  <p>กรอกข้อมูลตัวเอง ผลวิ่งล่าสุด และงานแข่งที่จะลง แล้วได้โซนเพซ โซนหัวใจ เวลาคาดการณ์ และตารางซ้อมทุกวันจนถึงวันแข่ง ตามระบบ Critical Velocity (Lange / อ.เอกวิทย์)</p></div>
+</div></header>
+
+<main class="band"><div class="wrap grid">
+<form id="f" class="card" autocomplete="off">
+  <p class="sample" id="sampleNote">ข้อมูลตัวอย่างใส่ไว้ให้ดูก่อน แก้เป็นของตัวเองได้เลย ระบบจำไว้ในเครื่องนี้</p>
+  <h2>ข้อมูลนักวิ่ง</h2>
+  <label for="name">ชื่อ / ชื่อเล่น</label><input id="name" maxlength="40">
+  <div class="three">
+    <div><label for="age">อายุ (ปี)</label><input id="age" type="number" inputmode="numeric" min="12" max="90"></div>
+    <div><label for="wt">น้ำหนัก (กก.)</label><input id="wt" type="number" inputmode="decimal" min="30" max="150"></div>
+    <div><label for="ht">ส่วนสูง (ซม.)</label><input id="ht" type="number" inputmode="numeric" min="120" max="210"></div>
+  </div>
+  <div class="two">
+    <div><label for="hrmax">HR สูงสุด</label><input id="hrmax" type="number" inputmode="numeric" placeholder="ไม่รู้ เว้นว่าง"></div>
+    <div><label for="rhr">HR ขณะพัก (ตื่นนอน)</label><input id="rhr" type="number" inputmode="numeric" placeholder="เช่น 55"></div>
+  </div>
+  <p class="hint">ไม่รู้ HR สูงสุด ระบบประมาณจากอายุ (208 − 0.7 × อายุ) ค่าจริงจากนาฬิกาแม่นกว่า</p>
+
+  <h2 style="margin-top:22px">ความฟิตตอนนี้</h2>
+  <div class="seg" id="fitMode"><button type="button" data-v="race" class="on">ผลวิ่ง/แข่งล่าสุด</button><button type="button" data-v="test">เทสต์ 30 นาที</button></div>
+  <div id="fitRace" class="two">
+    <div><label for="rdist">ระยะ</label><select id="rdist"><option value="5">5 กม.</option><option value="10">10 กม.</option><option value="21.0975">ฮาล์ฟ 21.1</option><option value="42.195">มาราธอน 42.2</option></select></div>
+    <div><label for="rtime">เวลา (ชม:นาที:วินาที)</label><input id="rtime" placeholder="0:55:00"></div>
+  </div>
+  <div id="fitTest" hidden><label for="tdist">วิ่งเต็มที่ 30 นาที ได้ระยะ (เมตร)</label><input id="tdist" type="number" inputmode="numeric" placeholder="เช่น 5940"></div>
+  <div class="two">
+    <div><label for="days">วันวิ่งต่อสัปดาห์</label><select id="days"><option>4</option><option selected>5</option><option>6</option></select></div>
+    <div><label for="vol">ตอนนี้วิ่งสัปดาห์ละ (นาที)</label><input id="vol" type="number" inputmode="numeric" placeholder="เช่น 200"></div>
+  </div>
+  <label for="curlong">ลองรันยาวสุดช่วงนี้ (นาที)</label><input id="curlong" type="number" inputmode="numeric" min="20" max="240" placeholder="ไม่รู้ เว้นว่าง — ระบบประมาณจากปริมาณสัปดาห์">
+  <p class="hint">ลองรันยาวสุดใน 2–3 สัปดาห์ที่ผ่านมา แผนจะเริ่มจากค่านี้ แล้วเพิ่มทีละ 10 นาที/สัปดาห์</p>
+  <div class="two">
+    <div><label for="longday">วันวิ่งยาว</label><select id="longday"><option value="0">อาทิตย์</option><option value="6">เสาร์</option></select></div>
+    <div><label for="start">เริ่มแผนวันที่</label><input id="start" type="date"></div>
+  </div>
+
+  <h2 style="margin-top:22px">เวทเสริม (S&amp;C)</h2>
+  <div class="three">
+    <div><label for="scf">ครั้ง/สัปดาห์</label><select id="scf"><option value="0">ไม่เล่น</option><option value="1">1</option><option value="2" selected>2</option></select></div>
+    <div><label for="sceq">อุปกรณ์</label><select id="sceq"><option value="home">บอดี้เวท ที่บ้าน</option><option value="gym">ยิม / ดัมเบล</option></select></div>
+    <div><label for="scx">ประสบการณ์</label><select id="scx"><option value="new">เพิ่งเริ่ม</option><option value="exp">เล่นมา 1 ปี+</option></select></div>
+  </div>
+  <p class="hint">เพิ่งเริ่ม: 4 สัปดาห์แรกฝึกท่าทางด้วยบอดี้เวทก่อนเพิ่มน้ำหนัก · เวทวางวันเดียวกับวันวิ่งหนัก (วิ่งเช้า เวทเย็น)</p>
+
+  <h2 style="margin-top:22px">งานแข่ง</h2>
+  <p class="hint">ใส่ได้หลายงาน งาน "หลัก" ที่ไกลที่สุดใช้กำหนดช่วงฝึก งาน "รอง" จะลดซ้อมก่อนและพักหลังให้</p>
+  <div id="races"></div>
+  <button type="button" id="addRace" style="margin-top:12px;width:100%">+ เพิ่มงานแข่ง</button>
+  <div style="display:flex;gap:8px;margin-top:18px"><button type="submit" class="pri" style="flex:1">สร้างแผน</button><button type="button" id="reset">เริ่มใหม่</button></div>
+</form>
+
+<style>
+.res h2{font-size:21px}.big{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:baseline;margin:6px 0 14px}
+.big b{font-family:Kanit,sans-serif;font-size:clamp(40px,6vw,60px);line-height:1;color:var(--red)}.big span{color:var(--mute);font-size:14px}
+.ladder{display:grid;gap:6px;margin:8px 0 4px}.rung{display:grid;grid-template-columns:5.2em minmax(0,1fr) 4.2em 6.4em;gap:8px;align-items:center;font-size:14px}
+.rung i{display:block;height:22px;border-radius:6px;background:var(--red);opacity:.25}.rung i.k{opacity:1}
+.rung em{font-style:normal;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}.rung small{color:var(--mute);white-space:nowrap;text-align:right}
+.tl{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:10px 0 4px;border:1px solid var(--line)}
+.tl div{flex:1;position:relative;border-right:1px solid var(--card)}.tl .flag{position:absolute;inset:auto 0 0;text-align:center;font-size:15px;line-height:34px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute)}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mute);font-weight:600}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ok{color:#2f8a4b}.warn{color:#b9770e}.bad{color:var(--red)}
+.empty{color:var(--mute);padding:30px 0;text-align:center}
+</style>
+<section class="card res" aria-live="polite">
+  <div id="sum"><p class="empty">กรอกผลวิ่งล่าสุดแล้วกด "สร้างแผน"</p></div>
+</section>
+</div></main>
+
+<style>
+.weeks .wk{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:10px 0}
+.wk summary{cursor:pointer;padding:14px 16px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;list-style:none}
+.wk summary::-webkit-details-marker{display:none}.wk summary h3{font-size:18px}.wk summary span{color:var(--mute);font-size:14px}
+.wk .tag{font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;color:#fff}
+.wk .in{padding:0 16px 14px}.sc{margin-top:6px;padding:8px 10px;border-radius:8px;background:light-dark(#eef3f8,#1c2733);font-size:14px}.sc b{font-weight:600}.code{font-weight:600}.race-row td{background:var(--red2)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.foot{font-size:14px;color:var(--mute);max-width:80ch}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap weeks">
+  <div class="tools"><h2 style="font-size:24px">ตารางซ้อมรายสัปดาห์</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="copyTxt">คัดลอกแผน (ข้อความ)</button><button type="button" id="copyCsv">คัดลอกเป็น CSV</button><span id="copied" class="hint"></span></div></div>
+  <div id="weeks"></div>
+  <details class="wk" style="margin-top:18px"><summary><h3>หลักเวทเสริมในแผนนี้ + เช็คท่าก่อนเริ่ม</h3></summary><div class="in">
+  <ul>
+   <li><b>ทุกสัปดาห์ให้ครบ</b> ท่าย่อ (squat) ท่าพับสะโพก (hinge) ท่าขาเดียว (lunge) ดัน/ดึง ลำตัว (core) และกระโดดเบาๆ (plyo)</li>
+   <li><b>ท่าทางมาก่อนน้ำหนัก</b> — คนเพิ่งเริ่มฝึกบอดี้เวท 4 สัปดาห์แรก แล้วค่อยเพิ่มแรงต้าน กระโดดเริ่มจากฝึกลงพื้นให้นิ่งก่อน</li>
+   <li><b>ท่าชุดเดิม 4–6 สัปดาห์ต่อบล็อก</b>: ฐาน = แรงพื้นฐาน → เฉพาะเจาะจง = พลัง/คงสภาพ (เซ็ตน้อยลง หนักขึ้นหรือระเบิดขึ้น)</li>
+   <li><b>วันหนักให้หนักไปเลย</b>: เวทวันเดียวกับวันคุณภาพ วิ่งเช้า เวทเย็น ห่าง ≥6 ชม. ไม่เล่นเวทขาหนักก่อนวิ่งยาวหรือก่อนวันคุณภาพ</li>
+   <li><b>ช่วงแข่ง</b>: สัปดาห์มีงานรองเหลือ 1 ครั้งเบา ลดซ้อมเหลือ 1 ครั้งเบา ห้ามเวท 3 วันก่อนแข่ง สัปดาห์แข่งและสัปดาห์ฟื้นตัวงดเวท</li>
+   <li><b>เล่นมา 1 ปี+</b>: ทุกสัปดาห์ที่ 4 ลดเซ็ต (3 สัปดาห์ขึ้น 1 สัปดาห์ลง)</li>
+  </ul>
+  <p><b>เช็คท่า squat ก่อนเริ่ม</b> (ถ่ายวิดีโอด้านหน้า/ด้านข้าง ย่อ 5 ครั้ง): หลังตรงไม่แอ่น/ไม่ค่อม · เข่าชี้ไปทางนิ้วเท้า ไม่หุบเข้า · ส้นเท้าไม่ยก · หน้าแข้งเอียงพอๆ กับลำตัว · ก้นลงถึงระดับเข่า — ผ่านหมดเริ่มฝึกได้ ถ้าแก้เองไม่ได้ (เช่น ข้อเท้าตึงจนเข่าไปหน้าไม่ได้) ให้ยืด/คลายข้อเท้าก่อน หรือให้โค้ช S&amp;C ประเมิน</p>
+  </div></details>
+  <p class="foot">แผนนี้เป็นแนวทาง ไม่ใช่ใบสั่งแพทย์ — ถ้าอายุเกิน 35 หรือเพิ่งเริ่มซ้อมหนัก ควรตรวจหัวใจ (EKG) ก่อน วันที่นอนน้อย HR ขณะพักสูงกว่าปกติ 5+ ครั้ง หรือขาหนัก ให้เปลี่ยนวันคุณภาพเป็นวิ่งเบา และเทสต์ VCR ใหม่ทุก ~4 สัปดาห์ เพื่อปรับเพซ · HR ยึดสูตร Karvonen (HR พัก + % ของ HR สำรอง) · VCR ≈ ความเร็วที่วิ่งเต็มที่ได้ 30 นาที</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY='vcrplan.v1';
+const TH=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],DOW=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+const DIST={5:'5K',10:'10K',21.0975:'ฮาล์ฟ',42.195:'มาราธอน'};
+const PH={base:['ฐานแอโรบิก','#2d5d8a'],spec:['เฉพาะเจาะจง','#c8442b'],taper:['ลดซ้อม','#d58a1f'],race:['สัปดาห์แข่ง','#7a2a8c'],rec:['ฟื้นตัว','#6f7782']};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parseD=s=>{const p=String(s).split('-').map(Number);return new Date(p[0],p[1]-1,p[2])};
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const thD=d=>d.getDate()+' '+TH[d.getMonth()];
+const hms=t=>{t=Math.round(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+const pace=v=>{const s=Math.round(1000/v);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const parseT=s=>{const p=String(s).trim().split(':').map(Number);if(p.some(isNaN)||!p.length)return 0;return p.length===3?p[0]*3600+p[1]*60+p[2]:p.length===2?p[0]*60+p[1]:p[0]*60};
+const durTh=m=>{m=Math.round(m);const h=Math.floor(m/60);return (h?h+' ชม. ':'')+(m%60?m%60+' นาที':'')};
+
+let S={fit:'race',races:[]};
+function sample(){const t=new Date(),a=addD(t,98),b=addD(t,56);return {name:'นักวิ่งตัวอย่าง',age:35,wt:62,ht:170,hrmax:'',rhr:58,fit:'race',rdist:'10',rtime:'0:55:00',tdist:'',days:'5',vol:200,curlong:70,longday:'0',start:ymd(t),scf:'2',sceq:'home',scx:'new',
+  races:[{date:ymd(b),name:'ฮาล์ฟเตรียมตัว',dist:'21.0975',pri:'B',target:''},{date:ymd(a),name:'มาราธอนเป้าหมาย',dist:'42.195',pri:'A',target:'4:15:00'}],sample:true}}
+const F=['name','age','wt','ht','hrmax','rhr','rdist','rtime','tdist','days','vol','longday','start','curlong','scf','sceq','scx'];
+function load(){let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}S=d||sample();F.forEach(k=>{if(S[k]!==undefined&&S[k]!=='')$(k).value=S[k];else if(!['scf','sceq','scx'].includes(k))$(k).value=''});setFit(S.fit||'race');drawRaces();$('sampleNote').hidden=!S.sample}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function read(){F.forEach(k=>S[k]=$(k).value);S.races=[...document.querySelectorAll('.race')].map(r=>({date:r.querySelector('[data-k=date]').value,name:r.querySelector('[data-k=name]').value,dist:r.querySelector('[data-k=dist]').value,pri:r.querySelector('[data-k=pri]').value,target:r.querySelector('[data-k=target]').value}))}
+function setFit(v){S.fit=v;$('fitRace').hidden=v!=='race';$('fitTest').hidden=v!=='test';[...$('fitMode').children].forEach(b=>b.classList.toggle('on',b.dataset.v===v))}
+function drawRaces(){$('races').innerHTML=S.races.map((r,i)=>`<div class="race"><button type="button" class="x" data-del="${i}" aria-label="ลบงานนี้">ลบ</button>
+<div class="two"><div><label>วันแข่ง</label><input data-k="date" type="date" value="${esc(r.date)}"></div><div><label>ชื่องาน</label><input data-k="name" maxlength="40" value="${esc(r.name)}"></div></div>
+<div class="three"><div><label>ระยะ</label><select data-k="dist">${Object.entries(DIST).map(([k,v])=>`<option value="${k}"${k===String(r.dist)?' selected':''}>${v}</option>`).join('')}</select></div>
+<div><label>ความสำคัญ</label><select data-k="pri"><option value="A"${r.pri==='A'?' selected':''}>หลัก</option><option value="B"${r.pri==='B'?' selected':''}>รอง</option></select></div>
+<div><label>เวลาเป้า</label><input data-k="target" placeholder="ไม่ใส่ก็ได้" value="${esc(r.target)}"></div></div></div>`).join('')||'<p class="hint">ยังไม่มีงานแข่ง</p>'}
+
+/* ---------- คำนวณ ---------- */
+function model(){
+  const age=+S.age||35,hrmax=+S.hrmax||Math.round(208-0.7*age),rhr=+S.rhr||60,hrr=hrmax-rhr;
+  let v=0;
+  if(S.fit==='test'){v=(+S.tdist||0)/1800}else{const d=+S.rdist*1000,t=parseT(S.rtime);if(d&&t)v=d*Math.pow(1800/t,1/1.06)/1800}
+  if(!v||v<1.5||v>7)return null;
+  const D30=v*1800,pred=km=>1800*Math.pow(km*1000/D30,1.06);
+  const rp=km=>km*1000/pred(km);
+  const hr=(a,b)=>Math.round(rhr+a*hrr)+(b?'–'+Math.round(rhr+b*hrr):'');
+  const Z={ARR:{p:.70,n:'วิ่งฟื้นตัว',hr:'≤'+hr(.55)},SCR:{p:.80,n:'ต่อเนื่องช้า',hr:'≤'+hr(.71)},SCR85:{p:.85,n:'Endurance',hr:'≤'+hr(.74)},
+    MCR:{p:.90,n:'ต่อเนื่องกลาง',hr:'≤'+hr(.75)},MRP:{v:rp(42.195),n:'เพซมาราธอน',hr:hr(.74,.79)},HMRP:{v:rp(21.0975),n:'เพซฮาล์ฟ',hr:hr(.83,.88)},
+    FCR:{p:.97,n:'ต่อเนื่องเร็ว',hr:hr(.83,.87)},'10KRP':{v:rp(10),n:'เพซ 10K',hr:hr(.87,.92)},VCR:{p:1,n:'Critical Velocity',hr:hr(.86,.92)},
+    EXT105:{p:1.05,n:'อินเทอร์วัลยาว',hr:'พักจน ~'+hr(.45)},EXT110:{p:1.10,n:'อินเทอร์วัลสั้น',hr:'พักจน ~'+hr(.45)}};
+  for(const k in Z){Z[k].v=Z[k].v||v*Z[k].p;Z[k].pace=pace(Z[k].v)}
+  return {v,hrmax,rhr,Z,pred,est:!S.hrmax};
+}
+const RPC={42.195:'MRP',21.0975:'HMRP',10:'10KRP',5:'VCR'};
+/* ปริมาณเป้าหมายสูงสุด (นาที/สัปดาห์) ตามระยะงานหลักและจำนวนวันวิ่ง */
+const PEAK={42.195:{4:330,5:390,6:450},21.0975:{4:250,5:300,6:350},10:{4:210,5:250,6:290},5:{4:190,5:220,6:260}};
+const LCAP={42.195:150,21.0975:95,10:75,5:70},MINW={42.195:12,21.0975:8,10:6,5:5};
+const r5=x=>Math.round(x/5)*5;
+function plan(M){
+  const races=S.races.filter(r=>r.date&&r.dist).map(r=>({...r,d:parseD(r.date),km:+r.dist})).sort((a,b)=>a.d-b.d);
+  const st=parseD(S.start||ymd(new Date()));if(!races.length)return null;
+  const A=races.filter(r=>r.pri==='A').pop()||races[races.length-1];
+  const mon=d=>addD(d,-((d.getDay()+6)%7));const w0=mon(st),wA=Math.round((mon(A.d)-w0)/6048e5);
+  if(A.d<st)return {err:'วันแข่งงานหลักต้องอยู่หลังวันเริ่มแผน'};
+  if(wA>40)return {err:'งานหลักต้องอยู่ภายใน 40 สัปดาห์หลังวันเริ่มแผน'};
+  const days=+S.days||5,LD=+S.longday,V0=Math.max(+S.vol||days*40,90);
+  const PT=(PEAK[A.km]||PEAK[10])[days],P=Math.max(V0,PT),Lcap=LCAP[A.km]||75,Lfrac=A.km>40?.4:.36;
+  const taperW=A.km>20?2:1,tF=A.km>40?.75:.85,nBuild=Math.max(0,wA-taperW+1),specW=nBuild>=10?6:Math.ceil(nBuild/2);
+  const W=[],warn=[];const CL=Math.min(Lcap,+S.curlong||0),LF=CL||0;let prevV=V0/1.1,prevL=CL?CL-10:Math.min(Lcap*.6,Math.max(45,V0*.3)),build=0,spec=0,peakV=0,peakL=0;
+  for(let i=0;i<wA+2;i++){
+    const ws=addD(w0,i*7),toA=wA-i,inW=races.filter(r=>r.d>=ws&&r.d<addD(ws,7)),bR=inW.find(r=>r!==A),afterB=races.find(r=>r!==A&&r.d<ws&&r.d>=addD(ws,-7)),hold=!!(bR||afterB);let ph,V,L,dl=false;
+    const PK=peakV||V0,PL=peakL||prevL;
+    if(toA<0){ph='rec';V=PK*(A.km>40?.35:.55);L=0}
+    else if(toA===0){ph='race';V=PK*(A.km>40?.45:.6);L=0}
+    else if(toA<taperW){ph='taper';V=PK*tF;L=Math.min(A.km>40?100:A.km>20?70:50,PL*.7)}
+    else{build++;ph=build>nBuild-specW?'spec':'base';if(ph==='spec')spec++;
+      if(build%4===0){dl=true;V=prevV*.8;L=prevL*.8}
+      else{V=Math.min(P,Math.max(prevV,prevV*1.1));L=hold?prevL:Math.min(Lcap,Math.max(LF,Math.min(prevL+10,V*Lfrac)));prevV=V;if(!hold)prevL=L}
+      peakV=Math.max(peakV,V);if(!hold)peakL=Math.max(peakL,r5(L))}
+    if(bR&&ph!=='race'){V*=.75;L=0}
+    if(afterB&&!bR&&ph!=='race'){V*=afterB.km>40?.6:.85;if(afterB.km>40)L*=.6}
+    const wk={i,ws,ph,V,dl,days:week(M,{ws,st,ph,V,L:r5(L),days,LD,A,inW,i,build,spec,dl})};
+    addSC(wk,races,build,(ph==='base'||ph==='spec')&&dl);W.push(wk);
+  }
+  if(wA+1<(MINW[A.km]||6))warn.push(`เหลือเวลาแค่ ${wA+1} สัปดาห์ — ${DIST[A.km]} ควรเตรียมอย่างน้อย ${MINW[A.km]} สัปดาห์ แผนจะสั้นและปริมาณไม่ถึงเป้า`);
+  if(CL&&CL>V0*.45)warn.push(`ลองรันตอนนี้ (${CL}') เกิน 45% ของที่วิ่งทั้งสัปดาห์ — แผนจะคงลองรันไว้ ยังไม่เพิ่ม จนปริมาณรวมตามทัน`);
+  if(+S.curlong>Lcap)warn.push(`ลองรันตอนนี้ยาวกว่าเพดานของ ${DIST[A.km]} (${Lcap}') แผนจะใช้ ${Lcap}' เป็นสูงสุด`);
+  if(A.km>40&&days<5)warn.push('มาราธอนวิ่ง 4 วัน/สัปดาห์ทำได้ แต่ปริมาณจะจำกัด ถ้าเพิ่มเป็น 5 วันได้จะพร้อมกว่า');
+  if(peakV<PT*.85)warn.push(`ปริมาณขึ้นได้สูงสุด ~${durTh(peakV)}/สัปดาห์ (เพิ่มไม่เกิน 10%/สัปดาห์) ต่ำกว่าที่ควรสำหรับ ${DIST[A.km]} (~${durTh(PT)}) — ถ้าเลื่อนงานไม่ได้ ให้ตั้งเป้าเวลาแบบเผื่อ`);
+  return {W,A,P,PT,V0,peakV,peakL,warn};
+}
+/* สร้างงานคุณภาพจากโครงสร้างจริง → นาทีและกม.ตรงกับเนื้องาน */
+function qs(M,kind,n,code){
+  const Z=M.Z,km=(m,c)=>m*60*Z[c].v/1000;
+  if(kind==='CONT'){const m=r5(n+20);return {c:code,m,t:`วอร์ม 10' → ${code} ${n}' ต่อเนื่อง → คูลดาวน์ 10'`,km:km(20,'SCR')+km(n,code)}}
+  if(kind==='SPR')return {c:'SPR',m:45,t:"วอร์ม 15' + ดริลล์ → SPR 2 เซ็ต x 3 เที่ยว x 30 ม. เร่งเต็มที่ (พักเที่ยว 2', พักเซ็ต 8–10') → วิ่ง SCR จนครบเวลา",km:km(40,'SCR')};
+  const dist={RP:2000,LONGI:1000,SHORTI:400,TUNE:1000}[kind],rest={RP:0,LONGI:3,SHORTI:2,TUNE:0}[kind];
+  const r=dist/Z[code].v/60,rr=rest||r,wu=kind==='RP'||kind==='TUNE'?12:15,m=r5(wu+n*r+(n-1)*rr+10);
+  const lbl=kind==='RP'?'Mini RP ':'',restT=rest?`พักเดิน/จ๊อก ${rest}' (HR ลงก่อนเริ่มเที่ยวใหม่)`:`พักจ๊อกเท่าเวลาวิ่ง (1:1 ≈ ${Math.round(r)}')`;
+  return {c:code,m,t:`วอร์ม ${wu}' → ${lbl}${n}x${dist} ม. @${code} ${restT} → คูลดาวน์ 10'`,km:km(wu+10,'SCR')+n*dist/1000+(n-1)*km(rr,'ARR')*(rest?.5:1)};
+}
+function week(M,o){
+  const {ws,st,ph,V,L,days,LD,A,inW,i,build,spec}=o,Z=M.Z,km=(m,c)=>Z[c]?m*60*Z[c].v/1000:0;
+  const order=[1,2,3,4,5,6,0],run=(LD===0?{4:[2,4,5,0],5:[2,3,4,6,0],6:[1,2,3,4,5,0]}:{4:[2,4,6,0],5:[2,3,5,6,0],6:[0,2,3,4,5,6]})[days];
+  const Qd=2,rc=RPC[A.km]||'VCR',alt=i%2===0,k=Math.max(0,spec-1);let Q,out={};
+  if(ph==='base')Q=alt?qs(M,'CONT',Math.min(40,20+5*Math.floor(build/2)),'MCR'):qs(M,'SPR');
+  else if(ph==='spec'){
+    const reps=(A.km>40?[3,3,3,4,4,4]:[3,3,4,4,5,5])[Math.min(5,k)];
+    if(A.km>40)Q=alt?qs(M,'RP',reps,'MRP'):qs(M,'CONT',Math.min(45,30+5*Math.floor(k/2)),'MCR');
+    else if(A.km>20)Q=alt?qs(M,'RP',reps,'HMRP'):qs(M,'CONT',Math.min(35,20+5*Math.floor(k/2)),'FCR');
+    else Q=alt?qs(M,'LONGI',Math.min(6,4+Math.floor(k/2)),'EXT105'):qs(M,'SHORTI',Math.min(10,8+Math.floor(k/2)),'EXT110');
+  } else if(ph==='taper')Q=qs(M,'RP',2,A.km>20?rc:'10KRP');
+  else if(ph==='race')Q=qs(M,'TUNE',2,rc);
+  if(Q)out[Qd]=Q;
+  if(L){const fin=A.km>40&&ph==='spec'&&!alt?Math.min(40,25+5*Math.floor(k/2)):A.km>20&&A.km<40&&ph==='spec'&&!alt?15:0,fc=A.km>40?'MRP':'HMRP';
+    out[LD]={c:'SCR',m:L,long:true,t:fin?`ลองรัน: ${L-fin}' SCR → ${fin}' สุดท้าย @${fc} ฝึกกินเจล/น้ำตามแผนวันแข่ง`:ph==='taper'?'ลองรันสั้นลง คุม HR':'ลองรันต่อเนื่อง คุม HR ตามโซน',km:fin?km(L-fin,'SCR')+km(fin,fc):km(L,'SCR')}}
+  const easy=run.filter(d=>d!==Qd&&d!==LD&&!out[d]),arrM=V>330?40:30,isA=(d,j)=>d===(LD+1)%7||(j===easy.length-1&&days>=5);
+  const nA=easy.filter(isA).length,nE=easy.length-nA;let left=V-(Q?Q.m:0)-L-nA*arrM;
+  easy.forEach((d,j)=>{if(isA(d,j)){out[d]={c:'ARR',m:arrM,t:'วิ่งฟื้นตัวเบามาก หายใจทางจมูกได้',km:km(arrM,'ARR')};return}
+    const m=Math.max(30,Math.min(90,r5(left/Math.max(1,nE))));const c=ph==='spec'&&V>300&&j===0?'SCR85':'SCR';
+    out[d]={c,m,t:c==='SCR85'?'85% VCR ถ้า HR เกินให้ลดเพซ':(j===0&&ph!=='race'&&ph!=='rec'?'+ strides 6x20" ท้ายวิ่ง + ดริลล์ 5\'':''),km:km(m,c)}});
+  if(ph==='rec'){out={};[[3,'ARR',25,'ถ้าขายังหนักให้พักต่อ'],[5,'ARR',30,''],[LD,'SCR',A.km>40?40:50,'กลับมาวิ่งต่อเนื่องเบาๆ']].forEach(([d,c,m,t])=>out[d]={c,m,t,km:km(m,c)})}
+  const res=[];
+  for(const d of order){const date=addD(ws,(d+6)%7);
+    if(date<st){res.push({date,c:'—',m:0,t:'ก่อนเริ่มแผน',km:0,pre:true});continue}
+    let r=out[d]?{...out[d]}:{c:'REST',m:0,t:'พัก / ยืดเหยียด',km:0};
+    const race=inW.find(x=>ymd(x.d)===ymd(date));
+    if(race)r={c:'RACE',m:Math.round(M.pred(race.km)/60),km:race.km,t:'🏁 '+(race.name||DIST[race.km])+' '+DIST[race.km]+' — '+(race.pri==='A'?'งานหลัก':'งานรอง วิ่งตาม HR ไม่ต้องสุด'),race};
+    else for(const x of inW){const g=Math.round((x.d-date)/864e5);
+      if(g===1)r={c:'REST',m:0,t:"พัก หรือจ๊อก 15' + strides 4 เที่ยว",km:0};
+      else if(g>=2&&g<=3&&r.m&&!(ph==='race'&&d===Qd&&g===3))r={c:r.c==='ARR'?'ARR':'SCR',m:30,t:'ก่อนแข่ง วิ่งเบาสั้น',km:km(30,r.c==='ARR'?'ARR':'SCR')};
+      else if(g===-1)r={c:'REST',m:0,t:'พักหลังแข่ง',km:0};
+      else if(g<=-2&&g>=-3&&r.m)r={c:'ARR',m:30,t:'ฟื้นตัวหลังแข่ง',km:km(30,'ARR')};}
+    res.push({date,...r});}
+  return res;
+}
+
+/* ---------- เวทเสริม (S&C) ----------
+   หลัก: หน่วยฝึก 10–40 นาที ครอบคลุม squat/hinge/lunge/push/pull/core + plyo ทุกสัปดาห์,
+   ท่าเดิม 4–6 สัปดาห์ต่อบล็อก, ท่าทางก่อนน้ำหนัก, ลดเวทช่วงแข่ง, เวทวันเดียวกับวันวิ่งหนัก ห่าง ≥6 ชม. */
+const WU="วอร์ม 8' (mobility สะโพก/ข้อเท้า + glute activation) → ",CD=" → ยืด 5'";
+const SC={
+  A:{n:'ฝึกท่าทาง',m:30,x:"BW squat 2x10 · hip hinge (ไม้แนบหลัง) 2x10 · split squat 2x8/ข้าง · glute bridge 2x12 · calf raise 2x15 · push-up (ยกเข่าได้) 2x8 · dead bug 2x8/ข้าง · side plank 2x20\"/ข้าง · ฝึกลงพื้น tall-to-short 3x5"},
+  Bhome:{n:'แรงพื้นฐาน',m:40,x:"Bulgarian split squat 3x10/ข้าง · single-leg RDL 3x8/ข้าง · glute bridge ขาเดียว 3x10/ข้าง · calf raise ขาเดียว (เข่าตรง+เข่างอ) 3x12 · push-up 3x10 · row ผ้าขนหนู/ขอบโต๊ะ 3x10 · side plank 3x30\" · pogo jump 3x10"},
+  Bgym:{n:'แรงพื้นฐาน',m:45,x:"goblet/back squat 3x6–8 · RDL 3x6–8 · split squat ดัมเบล 3x8/ข้าง · calf raise ขาเดียวถือดัมเบล 3x10 · DB row 3x8 · DB press/push-up 3x8 · Pallof press 3x10/ข้าง · pogo jump 3x10"},
+  Chome:{n:'พลัง/คงสภาพ',m:30,x:"jump squat 3x5 · split jump 3x4/ข้าง · Bulgarian split squat 2x8/ข้าง · single-leg RDL 2x8/ข้าง · pogo 3x15 · bounding 3x20 ม. · side plank 2x30\""},
+  Cgym:{n:'พลัง/คงสภาพ',m:35,x:"back squat/trap bar 3x4–5 (หนักแต่เหลือแรง 2 ครั้ง) · RDL 2x5 · step-up ดัมเบล 2x6/ข้าง · calf raise หนัก 3x8 · jump squat/box jump 3x4 · pogo 3x15 · Pallof press 2x10/ข้าง"},
+  T:{n:'คงสภาพก่อนแข่ง',m:20,x:"ท่าหลักชุดเดิม 2 เซ็ต น้ำหนักลด ~30% ไม่ให้ล้า · pogo 2x10 · core 2 ท่า"},
+  U:{n:'core + ดริลล์',m:15,x:"ดริลล์วิ่ง A-skip/B-skip 2x20 ม. · dead bug 2x10 · side plank 2x30\" · glute bridge ขาเดียว 2x10 · mobility สะโพก/ข้อเท้า"}
+};
+function addSC(w,races,build,deload){
+  const f=+S.scf||0;if(!f||w.ph==='race'||w.ph==='rec')return;
+  const eq=S.sceq==='gym'?'gym':'home',nu=S.scx!=='exp',hasB=races.some(r=>r.d>=w.ws&&r.d<addD(w.ws,7));
+  let blk=w.ph==='taper'?'T':w.ph==='spec'?'C'+eq:(nu&&build<=4?'A':'B'+eq);
+  const slots=[[2,blk]];
+  if(f===2&&!hasB&&w.ph!=='taper')slots.push([4,w.ph==='spec'?'U':blk]);
+  if(hasB&&blk!=='T')slots[0][1]='T';
+  for(const [dow,b] of slots){
+    const d=w.days.find(x=>x.date.getDay()===dow);if(!d||d.pre)continue;
+    const near=races.some(r=>{const g=Math.round((r.d-d.date)/864e5);return g>=-2&&g<=3});if(near)continue;
+    const L=SC[b],light=deload&&!nu&&b!=='U'&&b!=='T';
+    const when=d.m&&d.c!=='ARR'&&d.c!=='SCR'&&d.c!=='SCR85'?'เย็น ห่างวิ่ง ≥6 ชม.':(d.m?'หลังวิ่งเบา หรือแยกเย็น':'วันพัก ทำได้ทั้งวัน');
+    d.s={c:b==='U'?'CORE':'WGT',m:light?L.m-10:L.m,n:L.n,when,x:(b==='U'?'':WU)+L.x+(b==='U'?'':CD)+(light?' · สัปดาห์เบา: ลด 1 เซ็ตทุกท่า':'')};
+  }
+}
+
+/* ---------- แสดงผล ---------- */
+let LAST=null;
+function render(){
+  const M=model();if(!M){$('sum').innerHTML='<p class="empty">ใส่ผลวิ่งล่าสุด (ระยะ + เวลา) หรือระยะเทสต์ 30 นาที ให้ถูกต้องก่อน</p>';$('weeks').innerHTML='';return}
+  const R=plan(M);LAST={M,R};
+  const order=['ARR','SCR','SCR85','MCR','MRP','HMRP','FCR','10KRP','VCR','EXT105','EXT110'],maxV=M.Z.EXT110.v,minV=M.Z.ARR.v*.9;
+  let h=`<h2>${esc(S.name||'นักวิ่ง')} · ผลการประเมิน</h2><div class="big"><div><b>${M.v.toFixed(2)}</b> <span>VCR (ม./วินาที)</span></div><div><b>${M.Z.VCR.pace}</b> <span>เพซ VCR /กม.</span></div><div><b>${M.hrmax}</b> <span>HR สูงสุด${M.est?' (ประมาณ)':''}</span></div></div>
+  <div class="ladder" role="list">${order.map(k=>{const z=M.Z[k];const w=Math.round((z.v-minV)/(maxV-minV)*100);return `<div class="rung" role="listitem"><span class="code">${k}</span><i class="${['MRP','HMRP','10KRP'].includes(k)?'k':''}" style="width:${Math.max(6,w)}%" title="${esc(z.n)}"></i><em>${z.pace}</em><small>HR ${z.hr}</small></div>`}).join('')}</div>
+  <p class="hint">แถบยิ่งยาวยิ่งเร็ว · แถบเข้ม = เพซแข่ง</p>`;
+  const rs=S.races.filter(r=>r.date&&r.dist);
+  if(rs.length){h+=`<h2 style="margin-top:18px">เวลาคาดการณ์</h2><div class="scroll"><table class="stack"><thead><tr><th>งาน</th><th>วันที่</th><th>ระยะ</th><th>คาดการณ์</th><th>เป้า</th><th>ประเมิน</th></tr></thead><tbody>${rs.map(r=>{const km=+r.dist,p=M.pred(km),tg=parseT(r.target);let ev='—';if(tg){const g=(p-tg)/p;ev=g<=.02?'<span class="ok">ทำได้</span>':g<=.05?'<span class="warn">ท้าทาย</span>':'<span class="bad">ยังเร็วไป</span>'}return `<tr><td>${esc(r.name||DIST[km])} ${r.pri==='A'?'⭐':''}</td><td>${r.date?thD(parseD(r.date)):''}</td><td>${DIST[km]}</td><td class="n">${hms(p)} (${pace(km*1000/p)})</td><td class="n">${tg?hms(tg):'—'}</td><td>${ev}</td></tr>`}).join('')}</tbody></table></div>
+  <p class="hint">คาดการณ์จากอากาศเย็น วิ่งบนทางเรียบ · อากาศร้อน 28°C+ ช้าลง ~3–6%</p>`}
+  if(R&&R.err)h+=`<p class="bad">${esc(R.err)}</p>`;
+  if(R&&R.W){const wk=R.W.map(w=>w.days.reduce((s,d)=>s+(d.race?0:d.km||0),0)),pk=Math.max(...wk),pm=Math.max(...R.W.map(w=>w.days.reduce((s,d)=>s+(d.race?0:d.m||0),0)));
+    h+=`<h2 style="margin-top:18px">ปริมาณซ้อม</h2><div class="big"><div><b>${Math.round(pk)}</b> <span>กม./สัปดาห์ สูงสุด</span></div><div><b>${durTh(pm)}</b> <span>เวลาวิ่ง/สัปดาห์ สูงสุด</span></div><div><b>${R.peakL}'</b> <span>ลองรันยาวสุด</span></div></div>
+    <p class="hint">เริ่มจาก ~${durTh(R.V0)}/สัปดาห์${+S.curlong?` · ลองรันเริ่ม ${Math.min(+S.curlong,LCAP[R.A.km]||75)}' เพิ่มทีละ 10'`:''} เพิ่มไม่เกิน 10%/สัปดาห์ ทุกสัปดาห์ที่ 4 ลด ~20% · เป้าปริมาณสูงสุดสำหรับ ${DIST[R.A.km]} ${S.days} วัน/สัปดาห์ ≈ ${durTh(R.PT)}</p>`+R.warn.map(x=>`<p class="warn">⚠️ ${esc(x)}</p>`).join('');}
+  if(R&&R.W){h+=`<h2 style="margin-top:18px">ช่วงฝึกถึงวันแข่ง</h2><div class="tl">${R.W.map(w=>{const fl=w.days.some(d=>d.race)?`<span class="flag">${w.days.some(d=>d.race&&d.race===R.A)?'🏁':'⚑'}</span>`:'';return `<div style="background:${PH[w.ph][1]}" title="สัปดาห์ ${w.i+1} ${PH[w.ph][0]}">${fl}</div>`}).join('')}</div>
+  <div class="leg">${Object.values(PH).map(p=>`<span><i style="background:${p[1]}"></i>${p[0]}</span>`).join('')}<span>🏁 งานหลัก ⚑ งานรอง</span></div>`}
+  $('sum').innerHTML=h;
+  $('weeks').innerHTML=R&&R.W?R.W.map(w=>{const tot=w.days.reduce((s,d)=>s+(d.m||0),0),sc=w.days.reduce((s,d)=>s+(d.s?d.s.m:0),0),km=w.days.reduce((s,d)=>s+(d.km||0),0);
+    return `<details class="wk"${w.i<2?' open':''}><summary><h3>สัปดาห์ ${w.i+1}</h3><span class="tag" style="background:${PH[w.ph][1]}">${PH[w.ph][0]}</span><span>${thD(w.ws)} – ${thD(addD(w.ws,6))}</span><span>วิ่ง ${durTh(tot)} · ~${Math.round(km)} กม.${w.days.some(d=>d.race)?' (รวมวันแข่ง)':''}${sc?' · เวท '+sc+' นาที':''}</span></summary>
+    <div class="in scroll"><table class="stack"><thead><tr><th>วัน</th><th>โปรแกรม</th><th>นาที</th><th>กม.</th><th>เพซ /กม.</th><th>HR</th><th>รายละเอียด</th></tr></thead><tbody>${w.days.map(d=>{const z=M.Z[d.c];return `<tr class="${d.race?'race-row':''}"><td>${DOW[d.date.getDay()]} ${thD(d.date)}</td><td class="code">${d.c==='RACE'?'แข่ง':d.c==='REST'?(d.s?'':'พัก'):d.c}${d.s?(d.c==='REST'?'':' + ')+d.s.c:''}</td><td class="n">${d.m||''}</td><td class="n">${d.km?d.km.toFixed(1):''}</td><td class="n">${z&&d.c!=='SPR'?z.pace:d.c==='SPR'?M.Z.SCR.pace:''}</td><td class="n">${z?z.hr:d.c==='SPR'?M.Z.SCR.hr:''}</td><td>${esc(d.t)}${d.s?`<div class="sc"><b>${d.s.c==='CORE'?'🧘':'🏋️'} ${esc(d.s.n)} ${d.s.m}' · ${esc(d.s.when)}</b><br>${esc(d.s.x)}</div>`:''}</td></tr>`}).join('')}</tbody></table></div></details>`}).join(''):'<p class="empty">เพิ่มงานแข่งอย่างน้อย 1 งานเพื่อสร้างตาราง</p>';
+}
+function asText(csv){if(!LAST||!LAST.R||!LAST.R.W)return '';const {M,R}=LAST,L=[];
+  if(csv)L.push('date,week,phase,program,minutes,km,pace,hr,details,strength_min,strength');else L.push(`แผนซ้อม VCR ${S.name||''} — VCR ${M.v.toFixed(2)} m/s (${M.Z.VCR.pace}/กม.)`);
+  R.W.forEach(w=>{if(!csv)L.push(`\nสัปดาห์ ${w.i+1} (${PH[w.ph][0]})`);w.days.forEach(d=>{const z=M.Z[d.c];
+    if(csv)L.push([ymd(d.date),w.i+1,PH[w.ph][0],d.c,d.m||'',d.km?d.km.toFixed(1):'',z?z.pace:'',z?z.hr:'','"'+String(d.t).replace(/"/g,'""')+'"',d.s?d.s.m:'','"'+(d.s?d.s.n+' — '+d.s.x:'').replace(/"/g,'""')+'"'].join(','));
+    else L.push(`${DOW[d.date.getDay()]} ${thD(d.date)}  ${d.c}${d.m?' '+d.m+"' (~"+d.km.toFixed(1)+' กม.)':''}${z?' @'+z.pace+' HR '+z.hr:''}  ${d.t}${d.s?`\n     + ${d.s.c} ${d.s.m}' (${d.s.when}): ${d.s.x}`:''}`)})});return L.join('\n')}
+async function copy(csv){const t=asText(csv);try{await navigator.clipboard.writeText(t);$('copied').textContent='คัดลอกแล้ว ✓'}catch(e){$('copied').textContent='คัดลอกไม่ได้ในหน้านี้'}}
+
+$('fitMode').onclick=e=>{const b=e.target.closest('button');if(b){setFit(b.dataset.v)}};
+$('addRace').onclick=()=>{read();S.races.push({date:ymd(addD(new Date(),84)),name:'',dist:'21.0975',pri:'A',target:''});drawRaces()};
+$('races').onclick=e=>{const b=e.target.closest('[data-del]');if(b){read();S.races.splice(+b.dataset.del,1);drawRaces()}};
+$('f').onsubmit=e=>{e.preventDefault();read();S.sample=false;$('sampleNote').hidden=true;save();render();$('sum').scrollIntoView({behavior:'smooth',block:'start'})};
+$('reset').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}load();render()};
+$('copyTxt').onclick=()=>copy(false);$('copyCsv').onclick=()=>copy(true);
+load();render();
+}
+</script>
+</body>
+</html>
