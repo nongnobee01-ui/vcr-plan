@@ -241,7 +241,7 @@ function model(){
 const RPC={42.195:'MRP',21.0975:'HMRP',10:'10KRP',5:'VCR'};
 /* ปริมาณเป้าหมายสูงสุด (นาที/สัปดาห์) ตามระยะงานหลักและจำนวนวันวิ่ง */
 const PEAK={42.195:{4:330,5:390,6:450},21.0975:{4:250,5:300,6:350},10:{4:210,5:250,6:290},5:{4:190,5:220,6:260}};
-const LCAP={42.195:150,21.0975:95,10:75,5:70},MINW={42.195:12,21.0975:8,10:6,5:5};
+const LCAP={42.195:150,21.0975:110,10:75,5:70},MINW={42.195:12,21.0975:8,10:6,5:5};
 const r5=x=>Math.round(x/5)*5;
 function plan(M){
   const races=S.races.filter(r=>r.date&&r.dist).map(r=>({...r,d:parseD(r.date),km:+r.dist})).sort((a,b)=>a.d-b.d);
@@ -251,7 +251,9 @@ function plan(M){
   if(A.d<st)return {err:'วันแข่งงานหลักต้องอยู่หลังวันเริ่มแผน'};
   if(wA>40)return {err:'งานหลักต้องอยู่ภายใน 40 สัปดาห์หลังวันเริ่มแผน'};
   const days=+S.days||5,LD=+S.longday,V0=Math.max(+S.vol||days*40,90);
-  const PT=(PEAK[A.km]||PEAK[10])[days],P=Math.max(V0,PT),Lcap=LCAP[A.km]||75,Lfrac=A.km>40?.4:.36;
+  const PT=(PEAK[A.km]||PEAK[10])[days],P=Math.max(V0,PT),Lcap=LCAP[A.km]||75,Lfrac=A.km>40?(days<5?.45:.4):(days<5?.4:.36);
+  /* ลองรันยาวพิเศษ (มาราธอน): ถ้า 150' ที่เพซ SCR ยังไม่ถึง 26 กม. ใส่ 1–2 ครั้ง ~27 กม. ไม่เกิน 180' ที่ 5 และ 3 สัปดาห์ก่อนแข่ง */
+  const scrV=M.Z.SCR.v,needExt=A.km>40&&Lcap*60*scrV/1000<26,extL=Math.min(180,Math.ceil(27000/scrV/60/5)*5);let nExt=0;
   const taperW=A.km>20?2:1,tF=A.km>40?.75:.85,nBuild=Math.max(0,wA-taperW+1),specW=nBuild>=10?6:Math.ceil(nBuild/2);
   const W=[],warn=[];const CL=Math.min(Lcap,+S.curlong||0),LF=CL||0;let prevV=V0/1.1,prevL=CL?CL-10:Math.min(Lcap*.6,Math.max(45,V0*.3)),build=0,spec=0,peakV=0,peakL=0;
   for(let i=0;i<wA+2;i++){
@@ -266,13 +268,18 @@ function plan(M){
       peakV=Math.max(peakV,V);if(!hold)peakL=Math.max(peakL,r5(L))}
     if(bR&&ph!=='race'){V*=.75;L=0}
     if(afterB&&!bR&&ph!=='race'){V*=afterB.km>40?.6:.85;if(afterB.km>40)L*=.6}
-    const wk={i,ws,ph,V,dl,days:week(M,{ws,st,ph,V,L:r5(L),days,LD,A,inW,i,build,spec,dl})};
+    let ext=false;if(needExt&&ph==='spec'&&!dl&&!hold&&(toA===5||toA===3)&&prevL>=140){ext=true;L=Math.min(extL,r5(prevL+30));nExt++;peakL=Math.max(peakL,L)}
+    const wk={i,ws,ph,V,dl,ext,days:week(M,{ws,st,ph,V,L:r5(L),days,LD,A,inW,i,build,spec,dl,ext})};
     addSC(wk,races,build,(ph==='base'||ph==='spec')&&dl);W.push(wk);
   }
   if(wA+1<(MINW[A.km]||6))warn.push(`เหลือเวลาแค่ ${wA+1} สัปดาห์ — ${DIST[A.km]} ควรเตรียมอย่างน้อย ${MINW[A.km]} สัปดาห์ แผนจะสั้นและปริมาณไม่ถึงเป้า`);
   if(CL&&CL>V0*.45)warn.push(`ลองรันตอนนี้ (${CL}') เกิน 45% ของที่วิ่งทั้งสัปดาห์ — แผนจะคงลองรันไว้ ยังไม่เพิ่ม จนปริมาณรวมตามทัน`);
   if(+S.curlong>Lcap)warn.push(`ลองรันตอนนี้ยาวกว่าเพดานของ ${DIST[A.km]} (${Lcap}') แผนจะใช้ ${Lcap}' เป็นสูงสุด`);
   if(A.km>40&&days<5)warn.push('มาราธอนวิ่ง 4 วัน/สัปดาห์ทำได้ แต่ปริมาณจะจำกัด ถ้าเพิ่มเป็น 5 วันได้จะพร้อมกว่า');
+  {const lkm=peakL*60*scrV/1000;
+   if(A.km>40&&lkm<24)warn.push(`ลองรันยาวสุดได้แค่ ~${Math.round(lkm)} กม. (${peakL}') — มาราธอนควรได้ลองรันถึง ~26–30 กม. อย่างน้อย 1–2 ครั้ง ช่วงกม.30+ วันแข่งจะเสี่ยงขาพัง ถ้าเลื่อนงานไม่ได้ ให้ตั้งเป้าแบบเผื่อและออกตัวช้า`);
+   else if(A.km>20&&A.km<40&&lkm<15)warn.push(`ลองรันยาวสุดได้แค่ ~${Math.round(lkm)} กม. (${peakL}') — ฮาล์ฟควรได้ลองรัน ~16–20 กม. ก่อนแข่ง`);
+   if(nExt)warn.push(`เพิ่มลองรันยาวพิเศษ ${nExt} ครั้ง (~27 กม. / ${extL}') เพราะ 150' ที่เพซของคุณได้แค่ ~${Math.round(Lcap*60*scrV/1000)} กม. — ใช้ซ้อมกินเจล/น้ำ และให้ขาเจอระยะใกล้มาราธอน`);}
   if(peakV<PT*.85)warn.push(`ปริมาณขึ้นได้สูงสุด ~${durTh(peakV)}/สัปดาห์ (เพิ่มไม่เกิน 10%/สัปดาห์) ต่ำกว่าที่ควรสำหรับ ${DIST[A.km]} (~${durTh(PT)}) — ถ้าเลื่อนงานไม่ได้ ให้ตั้งเป้าเวลาแบบเผื่อ`);
   return {W,A,P,PT,V0,peakV,peakL,warn};
 }
@@ -282,12 +289,14 @@ function qs(M,kind,n,code){
   if(kind==='CONT'){const m=r5(n+20);return {c:code,m,t:`วอร์ม 10' → ${code} ${n}' ต่อเนื่อง → คูลดาวน์ 10'`,km:km(20,'SCR')+km(n,code)}}
   if(kind==='SPR')return {c:'SPR',m:45,t:"วอร์ม 15' + ดริลล์ → SPR 2 เซ็ต x 3 เที่ยว x 30 ม. เร่งเต็มที่ (พักเที่ยว 2', พักเซ็ต 8–10') → วิ่ง SCR จนครบเวลา",km:km(40,'SCR')};
   const dist={RP:2000,LONGI:1000,SHORTI:400,TUNE:1000}[kind],rest={RP:0,LONGI:3,SHORTI:2,TUNE:0}[kind];
-  const r=dist/Z[code].v/60,rr=rest||r,wu=kind==='RP'||kind==='TUNE'?12:15,m=r5(wu+n*r+(n-1)*rr+10);
+  const r=dist/Z[code].v/60,rr=rest||r,wu=kind==='RP'||kind==='TUNE'?12:15;
+  if(kind==='RP')while(n>2&&wu+n*r+(n-1)*rr+10>90)n--; /* เซสชันไม่เกิน ~90' */
+  const m=r5(wu+n*r+(n-1)*rr+10);
   const lbl=kind==='RP'?'Mini RP ':'',restT=rest?`พักเดิน/จ๊อก ${rest}' (HR ลงก่อนเริ่มเที่ยวใหม่)`:`พักจ๊อกเท่าเวลาวิ่ง (1:1 ≈ ${Math.round(r)}')`;
   return {c:code,m,t:`วอร์ม ${wu}' → ${lbl}${n}x${dist} ม. @${code} ${restT} → คูลดาวน์ 10'`,km:km(wu+10,'SCR')+n*dist/1000+(n-1)*km(rr,'ARR')*(rest?.5:1)};
 }
 function week(M,o){
-  const {ws,st,ph,V,L,days,LD,A,inW,i,build,spec}=o,Z=M.Z,km=(m,c)=>Z[c]?m*60*Z[c].v/1000:0;
+  const {ws,st,ph,V,L,days,LD,A,inW,i,build,spec,ext}=o,Z=M.Z,km=(m,c)=>Z[c]?m*60*Z[c].v/1000:0;
   const order=[1,2,3,4,5,6,0],run=(LD===0?{4:[2,4,5,0],5:[2,3,4,6,0],6:[1,2,3,4,5,0]}:{4:[2,4,6,0],5:[2,3,5,6,0],6:[0,2,3,4,5,6]})[days];
   const Qd=2,rc=RPC[A.km]||'VCR',alt=i%2===0,k=Math.max(0,spec-1);let Q,out={};
   if(ph==='base')Q=alt?qs(M,'CONT',Math.min(40,20+5*Math.floor(build/2)),'MCR'):qs(M,'SPR');
@@ -298,8 +307,10 @@ function week(M,o){
     else Q=alt?qs(M,'LONGI',Math.min(6,4+Math.floor(k/2)),'EXT105'):qs(M,'SHORTI',Math.min(10,8+Math.floor(k/2)),'EXT110');
   } else if(ph==='taper')Q=qs(M,'RP',2,A.km>20?rc:'10KRP');
   else if(ph==='race')Q=qs(M,'TUNE',2,rc);
+  if(ext)Q=qs(M,'CONT',20,'MCR'); /* สัปดาห์ลองรันยาวพิเศษ: งานกลางสัปดาห์เบาลง */
   if(Q)out[Qd]=Q;
-  if(L){const fin=A.km>40&&ph==='spec'&&!alt?Math.min(40,25+5*Math.floor(k/2)):A.km>20&&A.km<40&&ph==='spec'&&!alt?15:0,fc=A.km>40?'MRP':'HMRP';
+  if(L&&ext){out[LD]={c:'SCR',m:L,long:true,ext:true,t:`⭐ ลองรันยาวพิเศษ ~${(L*60*Z.SCR.v/1000).toFixed(0)} กม.: SCR ตลอด ไม่ต้องใส่ MRP · ซ้อมกินเจล/น้ำทุก 30–40' ตามแผนวันแข่ง · วันก่อนวิ่งเบา/พัก วันถัดไปวิ่งฟื้นตัวหรือพัก`,km:km(L,'SCR')}}
+  else if(L){const fin=A.km>40&&ph==='spec'&&!alt?Math.min(40,25+5*Math.floor(k/2)):A.km>20&&A.km<40&&ph==='spec'&&!alt?15:0,fc=A.km>40?'MRP':'HMRP';
     out[LD]={c:'SCR',m:L,long:true,t:fin?`ลองรัน: ${L-fin}' SCR → ${fin}' สุดท้าย @${fc} ฝึกกินเจล/น้ำตามแผนวันแข่ง`:ph==='taper'?'ลองรันสั้นลง คุม HR':'ลองรันต่อเนื่อง คุม HR ตามโซน',km:fin?km(L-fin,'SCR')+km(fin,fc):km(L,'SCR')}}
   const easy=run.filter(d=>d!==Qd&&d!==LD&&!out[d]),arrM=V>330?40:30,isA=(d,j)=>d===(LD+1)%7||(j===easy.length-1&&days>=5);
   const nA=easy.filter(isA).length,nE=easy.length-nA;let left=V-(Q?Q.m:0)-L-nA*arrM;
