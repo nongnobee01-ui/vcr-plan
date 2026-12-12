@@ -81,6 +81,7 @@ button.pri{background:var(--red);border-color:var(--red);color:#fff}
     <div><label for="vol">ตอนนี้วิ่งสัปดาห์ละ (นาที)</label><input id="vol" type="number" inputmode="numeric" placeholder="เช่น 200"></div>
   </div>
   <label for="curlong">ลองรันยาวสุดช่วงนี้ (นาที)</label><input id="curlong" type="number" inputmode="numeric" min="20" max="240" placeholder="ไม่รู้ เว้นว่าง — ระบบประมาณจากปริมาณสัปดาห์">
+  <label for="maxlong">ลองรันยาวสุดที่เคยวิ่งใน 6 เดือน (นาที, ไม่บังคับ)</label><input id="maxlong" type="number" inputmode="numeric" min="20" max="400" placeholder="เช่น เคยวิ่ง 3 ชม. ใส่ 180 · เพิ่งจบมาราธอน ใส่เวลาที่วิ่ง">
   <p class="hint">ลองรันยาวสุดใน 2–3 สัปดาห์ที่ผ่านมา แผนจะเริ่มจากค่านี้ แล้วค่อยๆ เพิ่ม (คุมเวลา +10'/สัปดาห์ · เน้นระยะ +15'/สัปดาห์)</p>
   <div class="two">
     <div><label for="lstyle">แบบลองรัน</label><select id="lstyle"><option value="time">คุมเวลา (Daniels)</option><option value="dist">เน้นระยะ (Parkes)</option></select></div>
@@ -211,7 +212,7 @@ const durTh=m=>{m=Math.round(m);const h=Math.floor(m/60);return (h?h+' ชม. '
 let S={fit:'race',races:[]};
 function sample(){const t=new Date(),a=addD(t,98),b=addD(t,56);return {name:'นักวิ่งตัวอย่าง',age:35,wt:62,ht:170,hrmax:'',rhr:58,fit:'race',rdist:'10',rtime:'0:55:00',tdist:'',days:'5',vol:200,curlong:70,longday:'0',lstyle:'time',lmp:'fin',start:ymd(t),scf:'2',sceq:'home',scx:'new',
   races:[{date:ymd(b),name:'ฮาล์ฟเตรียมตัว',dist:'21.0975',pri:'B',target:''},{date:ymd(a),name:'มาราธอนเป้าหมาย',dist:'42.195',pri:'A',target:'4:15:00'}],sample:true}}
-const F=['name','age','wt','ht','hrmax','rhr','rdist','rtime','tdist','days','vol','longday','start','curlong','scf','sceq','scx','lstyle','lmp'];
+const F=['name','age','wt','ht','hrmax','rhr','rdist','rtime','tdist','days','vol','longday','start','curlong','maxlong','scf','sceq','scx','lstyle','lmp'];
 function load(){let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}S=d||sample();F.forEach(k=>{if(S[k]!==undefined&&S[k]!=='')$(k).value=S[k];else if(!['scf','sceq','scx','lstyle','lmp'].includes(k))$(k).value=''});setFit(S.fit||'race');drawRaces();$('sampleNote').hidden=!S.sample}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function read(){F.forEach(k=>S[k]=$(k).value);S.races=[...document.querySelectorAll('.race')].map(r=>({date:r.querySelector('[data-k=date]').value,name:r.querySelector('[data-k=name]').value,dist:r.querySelector('[data-k=dist]').value,pri:r.querySelector('[data-k=pri]').value,target:r.querySelector('[data-k=target]').value}))}
@@ -264,7 +265,9 @@ function plan(M){
   /* ลองรันยาวพิเศษ (มาราธอน): ถ้า 150' ที่เพซ SCR ยังไม่ถึง 26 กม. ใส่ 1–2 ครั้ง ~27 กม. ไม่เกิน 180' ที่ 5 และ 3 สัปดาห์ก่อนแข่ง */
   const needExt=LS==='time'&&A.km>40&&Lcap*60*scrV/1000<26,extL=Math.min(180,Math.ceil(27000/scrV/60/5)*5);let nExt=0;
   const taperW=A.km>20?2:1,tF=A.km>40?.75:.85,nBuild=Math.max(0,wA-taperW+1),specW=nBuild>=10?6:Math.ceil(nBuild/2),useDL=nBuild>=10; /* แผนสั้นกว่า 10 สัปดาห์สร้างฟิต: ไม่มีสัปดาห์ลดปริมาณ ให้ไต่ต่อเนื่อง */
-  const W=[],warn=[],risk=[];const CL=Math.min(Lcap,+S.curlong||0),LF=CL||0;let prevV=V0/1.1,prevL=CL?CL-Lstep:Math.min(Lcap*.6,Math.max(45,V0*.3)),build=0,spec=0,peakV=0,peakL=0;
+  const W=[],warn=[],risk=[];const CL=Math.min(Lcap,+S.curlong||0),LF=CL||0,ML=+S.maxlong||0,EXP=ML>=CL+20&&ML>=60;
+  /* เคยวิ่งยาวมาแล้ว (ใน 6 เดือน): ไต่กลับเร็วขึ้น +10' จนถึงค่าที่เคยวิ่ง (ไม่เกินเพดานของแบบลองรัน) */
+  const stepOf=(pL,pk)=>(pk?Lstep+10:Lstep)+(EXP&&pL<Math.min(ML,Lcap)?10:0);let prevV=V0/1.1,prevL=CL?CL-Lstep:Math.min(Lcap*.6,Math.max(45,V0*.3)),build=0,spec=0,peakV=0,peakL=0;
   for(let i=0;i<wA+2;i++){
     const ws=addD(w0,i*7),toA=wA-i,inW=races.filter(r=>r.d>=ws&&r.d<addD(ws,7)),bR=inW.find(r=>r!==A),afterB=races.find(r=>r!==A&&r.d<ws&&r.d>=addD(ws,-7)),hold=!!(bR||afterB);let ph,V,L,dl=false;
     const PK=peakV||V0,PL=peakL||prevL,pL0=prevL;
@@ -273,17 +276,18 @@ function plan(M){
     else if(toA<taperW){ph='taper';V=PK*tF;L=Math.min(A.km>40?100:A.km>20?70:50,PL*.7)}
     else{build++;ph=build>nBuild-specW?'spec':'base';if(ph==='spec')spec++;
       if(useDL&&build%4===0){dl=true;V=prevV*.8;L=prevL*.8}
-      else{V=Math.min(P,Math.max(prevV,prevV*1.1));const pkW=LS==='dist'&&A.km>20&&[3,5,7].includes(toA);L=hold?prevL:Math.min(Lcap,Math.max(LF,Math.min(prevL+(pkW?Lstep+10:Lstep),V*Lfrac)));prevV=V;
+      else{V=Math.min(P,Math.max(prevV,prevV*1.1));const pkW=LS==='dist'&&A.km>20&&[3,5,7].includes(toA);L=hold?prevL:Math.min(Lcap,Math.max(LF,Math.min(prevL+stepOf(prevL,pkW),V*Lfrac)));prevV=V;
         /* เน้นระยะ: ลองรันยาวสุด (เพดาน) แค่ 3, 5, 7 สัปดาห์ก่อนแข่ง (แบบ Parkes 29–32–35) สัปดาห์อื่นไม่เกิน ~87% สัปดาห์ที่ 2 ก่อนแข่ง ~80% */
         if(LS==='dist'&&A.km>20&&!pkW)L=Math.min(L,Math.max(LF,r5(Lcap*(toA===2?.8:.87))));if(!hold)prevL=L}
       peakV=Math.max(peakV,V);if(!hold)peakL=Math.max(peakL,r5(L))}
     if(bR&&ph!=='race'){V*=.75;L=0}
     if(afterB&&!bR&&ph!=='race'){V*=afterB.km>40?.6:.85;if(afterB.km>40)L*=.6}
-    let ext=false;if(needExt&&ph==='spec'&&!dl&&!hold&&(toA===5||toA===3)&&prevL>=140){ext=true;L=Math.max(L,Math.min(extL,r5(pL0+30)));nExt++;peakL=Math.max(peakL,L)}
+    let ext=false;if(needExt&&ph==='spec'&&!dl&&!hold&&(toA===5||toA===3)&&prevL>=140){ext=true;L=Math.max(L,Math.min(extL,r5(pL0+(EXP&&ML>=extL?40:30))));nExt++;peakL=Math.max(peakL,L)}
     const wk={i,ws,ph,V,dl,ext,days:week(M,{ws,st,ph,V,L:r5(L),days,LD,A,inW,i,build,spec,dl,ext,peak:LS==='dist'&&A.km>20&&(toA===3||toA===5)&&!dl&&!hold&&r5(L)>=Lcap-20})};
     addSC(wk,races,build,(ph==='base'||ph==='spec')&&dl);W.push(wk);
   }
   if(wA+1<(MINW[A.km]||6)){risk.push('เวลาเตรียมตัวสั้น');}if(wA+1<(MINW[A.km]||6))warn.push(`เหลือเวลาแค่ ${wA+1} สัปดาห์ — ${DIST[A.km]} ควรเตรียมอย่างน้อย ${MINW[A.km]} สัปดาห์ แผนจะสั้นและปริมาณไม่ถึงเป้า`);
+  if(EXP&&W.length)warn.push(`ลองรันไต่เร็วกว่าปกติ (+${Lstep+10}'/สัปดาห์) เพราะเคยวิ่งยาวถึง ${ML}' ใน 6 เดือน — ถ้าลองรันสัปดาห์ก่อนจบแบบขาหนัก หรือ HR ลอยเกินโซน ให้คงระยะเดิมไว้ 1 สัปดาห์`);
   const stuck=CL&&peakL<=r5(CL)+5&&r5(CL)<Lcap;
   if(CL&&CL>V0*Lfrac&&!stuck)warn.push(`ลองรันตอนนี้ (${CL}') เกิน ${Math.round(Lfrac*100)}% ของที่วิ่งทั้งสัปดาห์ (${Math.round(V0)}') — แผนจะคงลองรันไว้ ยังไม่เพิ่ม จนปริมาณรวมตามทัน`);
   if(stuck){const need=r5((CL+Lstep*2)/Lfrac);warn.push(`ลองรันค้างที่ ~${peakL}' ทั้งแผน เพราะลองรันผูกไว้ไม่เกิน ${Math.round(Lfrac*100)}% ของปริมาณต่อสัปดาห์ ทางแก้: ถ้าวิ่งจริงมากกว่า ${Math.round(V0)}' ให้แก้ช่อง "ตอนนี้วิ่งสัปดาห์ละ" ตามจริง (ลองรันจะเริ่มไต่เมื่อปริมาณถึง ~${need}'/สัปดาห์)${LS==='time'&&days<=4?' หรือเลือกแบบลองรัน "เน้นระยะ"':''} หรือเลื่อนงานออกไปให้มีเวลาเพิ่มปริมาณ`)}
