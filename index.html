@@ -87,6 +87,8 @@ button.pri{background:var(--red);border-color:var(--red);color:#fff}
     <div><label for="lstyle">แบบลองรัน</label><select id="lstyle"><option value="time">คุมเวลา (Daniels)</option><option value="dist">เน้นระยะ (Parkes)</option></select></div>
     <div><label for="lmp">เพซแข่งในลองรัน</label><select id="lmp"><option value="fin">เร่งช่วงท้าย</option><option value="blocks">แทรกเป็นช่วง</option><option value="none">ไม่ใส่ (SCR ล้วน)</option></select></div>
   </div>
+  <label for="wk">จุดอ่อนตอนนี้ (ไม่บังคับ)</label><select id="wk"><option value="">ไม่แน่ใจ / ไม่ระบุ</option><option value="late">ช่วงท้ายถือเพซไม่อยู่ (มาราธอนหลัง 30 กม. / ฮาล์ฟหลัง 15 กม.)</option><option value="legs">ขาล้า รับแรงกระแทกไม่ไหว / ฟื้นช้า</option><option value="speed">เพซเร็วไม่พอ ความเร็วไม่มีเหลือ</option><option value="fuel">ไม่ค่อยได้ซ้อมกินพลังงานระหว่างวิ่ง</option></select>
+  <p class="hint">แผนจะเลือกแบบลองรันและงานเสริมให้ตรงจุดอ่อน: ถือเพซไม่อยู่ → แทรกเพซแข่งในลองรันมากขึ้น · ขาล้า → ลองรันไต่แล้วคงระยะซ้ำ 1 สัปดาห์สลับกัน · ความเร็ว → hill sprint สัปดาห์ละครั้ง · พลังงาน → ซ้อมกินเจลทุกลองรัน</p>
   <p class="hint"><b>คุมเวลา</b> (Daniels/Hansons/Pfitzinger): ลองรันไม่เกิน ~40% ของสัปดาห์ มาราธอนยาวสุด 150' (+ ยาวพิเศษ ≤180' ถ้าเพซช้า) เหมาะกับวิ่ง 5–6 วัน · <b>เน้นระยะ</b> (Parkes/Higdon): ลองรันกินได้ถึง 55–60% ของสัปดาห์ (วิ่ง 3–4 วัน) มาราธอนตั้งเป้ายาวสุด ~32 กม. ไม่เกิน 3:15 ชม. วิ่งยาวสุดแค่ 3, 5, 7 สัปดาห์ก่อนแข่ง ไม่มีวิ่งยาวกลางสัปดาห์ — ได้เจอระยะใกล้จริง แต่ล้ามากกว่า · <b>แทรกเป็นช่วง</b>: ลองรันเว้นสัปดาห์มีช่วงเพซแข่ง มาราธอน 3 → 11 กม. ฮาล์ฟ 2 → 6 กม.</p>
   <div class="two">
     <div><label for="longday">วันวิ่งยาว</label><select id="longday"><option value="0">อาทิตย์</option><option value="6">เสาร์</option></select></div>
@@ -160,13 +162,15 @@ dialog#hw::backdrop{background:rgba(0,0,0,.45)}dialog#hw h3{font-size:20px;margi
   <dialog id="hw" aria-labelledby="hwT"><form method="dialog" id="hwF">
     <h3 id="hwT">ส่งการบ้าน</h3><p class="hint" id="hwPlan"></p>
     <div id="hwIn">
-    <div class="three"><div><label for="hkm">ระยะ (กม.)</label><input id="hkm" type="number" step="0.01" inputmode="decimal" required></div>
-      <div><label for="htime">เวลา (ชม:นาที:วินาที)</label><input id="htime" placeholder="เช่น 45:30 หรือ 1:30:00" required></div>
+    <div class="three"><div><label for="hkm">ระยะ (กม.)</label><input id="hkm" type="number" step="0.01" inputmode="decimal"></div>
+      <div><label for="htime">เวลา (ชม:นาที:วินาที)</label><input id="htime" placeholder="เช่น 45:30 หรือ 1:30:00"></div>
       <div><label for="hwork">เพซช่วงหลัก (ถ้ามี)</label><input id="hwork" placeholder="เช่น 5:12"></div></div>
     <div class="three"><div><label for="hhra">HR เฉลี่ย</label><input id="hhra" type="number" inputmode="numeric"></div>
       <div><label for="hhrm">HR สูงสุด</label><input id="hhrm" type="number" inputmode="numeric"></div>
       <div><label for="hrpe">เหนื่อย RPE 1–10</label><select id="hrpe"><option value="">—</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></div></div>
     <label for="hlegs">ขา / ร่างกาย</label><div class="seg" id="hlegs"><button type="button" data-v="สด">สด</button><button type="button" data-v="ปกติ" class="on">ปกติ</button><button type="button" data-v="หนัก">หนัก</button><button type="button" data-v="เจ็บ">เจ็บ</button></div>
+    <div class="two" id="hDrift" hidden><div><label for="hhr1">HR เฉลี่ยครึ่งแรก (ลองรัน)</label><input id="hhr1" type="number" inputmode="numeric" placeholder="ไม่บังคับ"></div><div><label for="hhr2">HR เฉลี่ยครึ่งหลัง (ที่เพซเดิม)</label><input id="hhr2" type="number" inputmode="numeric" placeholder="ไม่บังคับ"></div></div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="hcut" style="width:auto"> วันนี้ตั้งใจลด/ข้าม เพราะล้าหรือร่างกายไม่พร้อม</label>
     <label for="hnote">โน้ต (อากาศ ทางขึ้นเนิน ฯลฯ)</label><input id="hnote" maxlength="300">
     </div>
     <div id="hwOut" hidden></div>
@@ -210,9 +214,9 @@ const parseT=(s,km)=>{s=String(s??'').trim().replace(/ชั่วโมง|ช�
 const durTh=m=>{m=Math.round(m);const h=Math.floor(m/60);return (h?h+' ชม. ':'')+(m%60?m%60+' นาที':'')};
 
 let S={fit:'race',races:[]};
-function sample(){const t=new Date(),a=addD(t,98),b=addD(t,56);return {name:'นักวิ่งตัวอย่าง',age:35,wt:62,ht:170,hrmax:'',rhr:58,fit:'race',rdist:'10',rtime:'0:55:00',tdist:'',days:'5',vol:200,curlong:70,longday:'0',lstyle:'time',lmp:'fin',start:ymd(t),scf:'2',sceq:'home',scx:'new',
+function sample(){const t=new Date(),a=addD(t,98),b=addD(t,56);return {name:'นักวิ่งตัวอย่าง',age:35,wt:62,ht:170,hrmax:'',rhr:58,fit:'race',rdist:'10',rtime:'0:55:00',tdist:'',days:'5',vol:200,curlong:70,longday:'0',lstyle:'time',lmp:'fin',wk:'',start:ymd(t),scf:'2',sceq:'home',scx:'new',
   races:[{date:ymd(b),name:'ฮาล์ฟเตรียมตัว',dist:'21.0975',pri:'B',target:''},{date:ymd(a),name:'มาราธอนเป้าหมาย',dist:'42.195',pri:'A',target:'4:15:00'}],sample:true}}
-const F=['name','age','wt','ht','hrmax','rhr','rdist','rtime','tdist','days','vol','longday','start','curlong','maxlong','scf','sceq','scx','lstyle','lmp'];
+const F=['name','age','wt','ht','hrmax','rhr','rdist','rtime','tdist','days','vol','longday','start','curlong','maxlong','scf','sceq','scx','lstyle','lmp','wk'];
 function load(){let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}S=d||sample();F.forEach(k=>{if(S[k]!==undefined&&S[k]!=='')$(k).value=S[k];else if(!['scf','sceq','scx','lstyle','lmp'].includes(k))$(k).value=''});setFit(S.fit||'race');drawRaces();$('sampleNote').hidden=!S.sample}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function read(){F.forEach(k=>S[k]=$(k).value);S.races=[...document.querySelectorAll('.race')].map(r=>({date:r.querySelector('[data-k=date]').value,name:r.querySelector('[data-k=name]').value,dist:r.querySelector('[data-k=dist]').value,pri:r.querySelector('[data-k=pri]').value,target:r.querySelector('[data-k=target]').value}))}
@@ -267,9 +271,10 @@ function plan(M){
   const taperW=A.km>20?2:1,tF=A.km>40?.75:.85,nBuild=Math.max(0,wA-taperW+1),specW=nBuild>=10?6:Math.ceil(nBuild/2),useDL=nBuild>=10; /* แผนสั้นกว่า 10 สัปดาห์สร้างฟิต: ไม่มีสัปดาห์ลดปริมาณ ให้ไต่ต่อเนื่อง */
   const W=[],warn=[],risk=[];const CL=Math.min(Lcap,+S.curlong||0),LF=CL||0,ML=+S.maxlong||0,EXP=ML>=CL+20&&ML>=60;
   /* เคยวิ่งยาวมาแล้ว (ใน 6 เดือน): ไต่กลับเร็วขึ้น +10' จนถึงค่าที่เคยวิ่ง (ไม่เกินเพดานของแบบลองรัน) */
+  const GH=S.wk==='legs'||nBuild>=12;let ghT=false;
   const stepOf=(pL,pk)=>(pk?Lstep+10:Lstep)+(EXP&&pL<Math.min(ML,Lcap)?10:0);let prevV=V0/1.1,prevL=CL?CL-Lstep:Math.min(Lcap*.6,Math.max(45,V0*.3)),build=0,spec=0,peakV=0,peakL=0;
   for(let i=0;i<wA+2;i++){
-    const ws=addD(w0,i*7),toA=wA-i,inW=races.filter(r=>r.d>=ws&&r.d<addD(ws,7)),bR=inW.find(r=>r!==A),afterB=races.find(r=>r!==A&&r.d<ws&&r.d>=addD(ws,-7)),hold=!!(bR||afterB);let ph,V,L,dl=false;
+    const ws=addD(w0,i*7),toA=wA-i,inW=races.filter(r=>r.d>=ws&&r.d<addD(ws,7)),bR=inW.find(r=>r!==A),afterB=races.find(r=>r!==A&&r.d<ws&&r.d>=addD(ws,-7)),hold=!!(bR||afterB);let ph,V,L,dl=false,rep=false;
     const PK=peakV||V0,PL=peakL||prevL,pL0=prevL;
     if(toA<0){ph='rec';V=PK*(A.km>40?.35:.55);L=0}
     else if(toA===0){ph='race';V=PK*(A.km>40?.45:.6);L=0}
@@ -278,16 +283,21 @@ function plan(M){
       if(useDL&&build%4===0){dl=true;V=prevV*.8;L=prevL*.8}
       else{V=Math.min(P,Math.max(prevV,prevV*1.1));const pkW=LS==='dist'&&A.km>20&&[3,5,7].includes(toA);L=hold?prevL:Math.min(Lcap,Math.max(LF,Math.min(prevL+stepOf(prevL,pkW),V*Lfrac)));prevV=V;
         /* เน้นระยะ: ลองรันยาวสุด (เพดาน) แค่ 3, 5, 7 สัปดาห์ก่อนแข่ง (แบบ Parkes 29–32–35) สัปดาห์อื่นไม่เกิน ~87% สัปดาห์ที่ 2 ก่อนแข่ง ~80% */
-        if(LS==='dist'&&A.km>20&&!pkW)L=Math.min(L,Math.max(LF,r5(Lcap*(toA===2?.8:.87))));if(!hold)prevL=L}
+        if(LS==='dist'&&A.km>20&&!pkW)L=Math.min(L,Math.max(LF,r5(Lcap*(toA===2?.8:.87))));
+        /* ไต่แล้วคงระยะ (โค้ชณัฐ/MAFrunning): ขาล้าหรือแผนยาว → สัปดาห์เว้นสัปดาห์วิ่งระยะเดิมซ้ำ แล้วใส่คุณภาพแทนระยะ */
+        rep=false;if(GH&&!hold&&!pkW&&toA>3&&L>pL0){ghT=!ghT;if(!ghT){L=Math.max(LF,pL0);rep=true}}
+        if(!hold)prevL=L}
       peakV=Math.max(peakV,V);if(!hold)peakL=Math.max(peakL,r5(L))}
     if(bR&&ph!=='race'){V*=.75;L=0}
     if(afterB&&!bR&&ph!=='race'){V*=afterB.km>40?.6:.85;if(afterB.km>40)L*=.6}
-    let ext=false;if(needExt&&ph==='spec'&&!dl&&!hold&&(toA===5||toA===3)&&prevL>=140){ext=true;L=Math.max(L,Math.min(extL,r5(pL0+(EXP&&ML>=extL?40:30))));nExt++;peakL=Math.max(peakL,L)}
-    const wk={i,ws,ph,V,dl,ext,days:week(M,{ws,st,ph,V,L:r5(L),days,LD,A,inW,i,build,spec,dl,ext,peak:LS==='dist'&&A.km>20&&(toA===3||toA===5)&&!dl&&!hold&&r5(L)>=Lcap-20})};
+    let ext=false;if(needExt&&ph==='spec'&&!dl&&!hold&&(toA===5||toA===3)&&prevL>=140){ext=true;rep=false;L=Math.max(L,Math.min(extL,r5(pL0+(EXP&&ML>=extL?40:30))));nExt++;peakL=Math.max(peakL,L)}
+    const wk={i,ws,ph,V,dl,ext,days:week(M,{ws,st,ph,V,L:r5(L),days,LD,A,inW,i,build,spec,dl,ext,rep,peak:LS==='dist'&&A.km>20&&(toA===3||toA===5)&&!dl&&!hold&&r5(L)>=Lcap-20})};
     addSC(wk,races,build,(ph==='base'||ph==='spec')&&dl);W.push(wk);
   }
   if(wA+1<(MINW[A.km]||6)){risk.push('เวลาเตรียมตัวสั้น');}if(wA+1<(MINW[A.km]||6))warn.push(`เหลือเวลาแค่ ${wA+1} สัปดาห์ — ${DIST[A.km]} ควรเตรียมอย่างน้อย ${MINW[A.km]} สัปดาห์ แผนจะสั้นและปริมาณไม่ถึงเป้า`);
   if(EXP&&W.length)warn.push(`ลองรันไต่เร็วกว่าปกติ (+${Lstep+10}'/สัปดาห์) เพราะเคยวิ่งยาวถึง ${ML}' ใน 6 เดือน — ถ้าลองรันสัปดาห์ก่อนจบแบบขาหนัก หรือ HR ลอยเกินโซน ให้คงระยะเดิมไว้ 1 สัปดาห์`);
+  if(S.wk==='late'&&A.km>20)warn.push(`จุดอ่อน "ช่วงท้ายถือเพซไม่อยู่": ลองรันเว้นสัปดาห์มีเพซแข่งมากขึ้น${(S.lmp||'fin')==='none'?' (เปลี่ยนจาก SCR ล้วนเป็นแทรกเป็นช่วงให้)':''} — เป้าคือถือเพซตอนขาล้า และซ้อมกินพลังงานไปพร้อมกัน`);
+  if(GH&&W.length)warn.push(`ลองรันไต่แล้วคงระยะเดิมซ้ำ 1 สัปดาห์สลับกัน${S.wk==='legs'?' (เพราะเลือกจุดอ่อน "ขาล้า")':' (แผนยาวพอ)'} — สัปดาห์ที่คงระยะไว้ให้ร่างกายปรับตัว/ใส่คุณภาพแทน ไม่ต้องไกลขึ้นทุกสัปดาห์`);
   const stuck=CL&&peakL<=r5(CL)+5&&r5(CL)<Lcap;
   if(CL&&CL>V0*Lfrac&&!stuck)warn.push(`ลองรันตอนนี้ (${CL}') เกิน ${Math.round(Lfrac*100)}% ของที่วิ่งทั้งสัปดาห์ (${Math.round(V0)}') — แผนจะคงลองรันไว้ ยังไม่เพิ่ม จนปริมาณรวมตามทัน`);
   if(stuck){const need=r5((CL+Lstep*2)/Lfrac);warn.push(`ลองรันค้างที่ ~${peakL}' ทั้งแผน เพราะลองรันผูกไว้ไม่เกิน ${Math.round(Lfrac*100)}% ของปริมาณต่อสัปดาห์ ทางแก้: ถ้าวิ่งจริงมากกว่า ${Math.round(V0)}' ให้แก้ช่อง "ตอนนี้วิ่งสัปดาห์ละ" ตามจริง (ลองรันจะเริ่มไต่เมื่อปริมาณถึง ~${need}'/สัปดาห์)${LS==='time'&&days<=4?' หรือเลือกแบบลองรัน "เน้นระยะ"':''} หรือเลื่อนงานออกไปให้มีเวลาเพิ่มปริมาณ`)}
@@ -329,18 +339,21 @@ function week(M,o){
   else if(ph==='race')Q=qs(M,'TUNE',2,rc);
   if(ext)Q=qs(M,'CONT',20,'MCR'); /* สัปดาห์ลองรันยาวพิเศษ: งานกลางสัปดาห์เบาลง */
   if(Q)out[Qd]=Q;
-  if(L&&ext){out[LD]={c:'SCR',m:L,long:true,ext:true,t:`⭐ ลองรันยาวพิเศษ ~${(L*60*Z.SCR.v/1000).toFixed(0)} กม.: SCR ตลอด ไม่ต้องใส่ MRP · ซ้อมกินเจล/น้ำทุก 30–40' ตามแผนวันแข่ง · วันก่อนวิ่งเบา/พัก วันถัดไปวิ่งฟื้นตัวหรือพัก`,km:km(L,'SCR')}}
-  else if(L){const mp=S.lmp||'fin',fc=A.km>40?'MRP':'HMRP',isRP=A.km>20,pk=o.peak&&!o.dl;
+  if(L&&ext){out[LD]={c:'SCR',m:L,long:true,ext:true,t:`เป้า: ขาเจอระยะใกล้จริง + ซ้อมพลังงาน · ⭐ ลองรันยาวพิเศษ ~${(L*60*Z.SCR.v/1000).toFixed(0)} กม.: SCR ตลอด ไม่ต้องใส่ MRP · ซ้อมกินเจล/น้ำทุก 30–40' ตามแผนวันแข่ง · วันก่อนวิ่งเบา/พัก วันถัดไปวิ่งฟื้นตัวหรือพัก`,km:km(L,'SCR')}}
+  else if(L){const WK=S.wk||'',mp=WK==='late'&&(S.lmp||'fin')==='none'?'blocks':(S.lmp||'fin'),fc=A.km>40?'MRP':'HMRP',isRP=A.km>20,pk=o.peak&&!o.dl,late=WK==='late'?1:0;
     const gel=' · ฝึกกินเจล/น้ำตามแผนวันแข่ง',tail=pk?` · ลองรันยาวสุดช่วงนี้ (~${km(L,'SCR').toFixed(0)} กม.) วิ่ง SCR ล้วน วันถัดไปพัก/ฟื้นตัว`:'';
-    let r={c:'SCR',m:L,long:true,t:ph==='taper'?'ลองรันสั้นลง คุม HR':'ลองรันต่อเนื่อง คุม HR ตามโซน'+tail,km:km(L,'SCR')};
-    if(mp==='fin'&&isRP&&ph==='spec'&&!alt&&!pk){const fin=A.km>40?Math.min(40,25+5*Math.floor(k/2)):15;
+    let r={c:'SCR',m:L,long:true,t:ph==='taper'?'ลองรันสั้นลง คุม HR':(o.rep?'ระยะเดิมซ้ำ ให้ร่างกายปรับตัวก่อนไต่ต่อ — คุม HR ครึ่งล่างของโซน':'ลองรันต่อเนื่อง คุม HR ครึ่งล่างของโซน')+tail,km:km(L,'SCR')};
+    if(mp==='fin'&&isRP&&ph==='spec'&&!alt&&!pk){const fin=A.km>40?Math.min(40+10*late,25+5*Math.floor(k/2)+10*late):15+5*late;
       r={c:'SCR',m:L,long:true,t:`ลองรัน: ${L-fin}' SCR → ${fin}' สุดท้าย @${fc}`+gel,km:km(L-fin,'SCR')+km(fin,fc)}}
     else if(mp==='blocks'&&isRP&&!alt&&!pk&&!o.dl&&(ph==='spec'||(ph==='base'&&build>=2)||ph==='taper')){
       /* แทรกช่วงเพซแข่ง แบบ Parkes: เริ่ม ~3–5 กม. ไต่ถึง ~10–11 กม. (ฮาล์ฟ 3→6 กม.) ไม่เกิน ~40% ของลองรัน */
-      let mk=A.km>40?(ph==='base'?3:ph==='taper'?5:Math.min(11,5+2*k)):(ph==='base'?2:ph==='taper'?3:Math.min(6,3+k));
+      let mk=A.km>40?(ph==='base'?3:ph==='taper'?5:Math.min(11+2*late,5+2*k+2*late)):(ph==='base'?2:ph==='taper'?3:Math.min(6+2*late,3+k+late));
       mk=Math.max(2,Math.min(mk,Math.floor(L*.4*60*Z[fc].v/1000)));
       const mm=mk*1000/Z[fc].v/60,nb=mk>=8?2:1,bk=nb===2?[Math.ceil(mk/2),Math.floor(mk/2)]:[mk],ez=L-mm,wu=Math.max(15,r5(ez*(nb===2?.4:.55))),gap=nb===2?r5(Math.min(15,ez*.2)):0,cd=Math.max(0,Math.round(ez-wu-gap));
       r={c:'SCR',m:L,long:true,mp:mk,t:`ลองรัน: SCR ${wu}' → ${fc} ${bk[0]} กม.`+(nb===2?` → SCR ${gap}' → ${fc} ${bk[1]} กม.`:'')+(cd?` → SCR ${cd}'`:'')+` (ช่วงเพซแข่งรวม ${mk} กม.)`+gel,km:km(ez,'SCR')+mk}}
+    /* เป้าของลองรันแต่ละครั้ง — ถามก่อนว่าครั้งนี้พัฒนาอะไร ไม่ใช่แค่ไกลขึ้น */
+    const goal=ph==='taper'?'คงความสด + ซ้อมวันแข่ง':pk?'ขาเจอระยะใกล้จริง + ซ้อมพลังงาน':r.mp||/สุดท้าย @/.test(r.t)?'ถือเพซแข่งตอนขาล้า':o.rep?'ให้ร่างกายปรับตัวกับระยะนี้':ph==='base'?'สร้างความทน (เวลาบนขา)':'ความทน + ประหยัดแรง';
+    r.t=`เป้า: ${goal} · `+r.t+(WK==='fuel'&&L>=75&&!/เจล/.test(r.t)?' · ซ้อมกินเจล/น้ำทุก 30–40\' เหมือนวันแข่ง':'')+(o.rep&&!/ระยะเดิมซ้ำ/.test(r.t)?' · (ระยะเท่าสัปดาห์ก่อน — เพิ่มคุณภาพแทนระยะ)':'');
     out[LD]=r}
   const easy=run.filter(d=>d!==Qd&&d!==LD&&!out[d]),arrM=V>330?40:30,isA=(d,j)=>d===(LD+1)%7||(j===easy.length-1&&days>=5);
   /* วิ่งยาวกลางสัปดาห์ (medium-long แบบ Pfitzinger): มาราธอน/ฮาล์ฟ วิ่ง 5+ วัน ปริมาณพอ — เพิ่มความอึดโดยไม่ต้องยืดลองรันวันอาทิตย์ */
@@ -351,7 +364,7 @@ function week(M,o){
   easy.forEach((d,j)=>{if(isA(d,j)){out[d]={c:'ARR',m:arrM,t:'วิ่งฟื้นตัวเบามาก หายใจทางจมูกได้',km:km(arrM,'ARR')};return}
     if(d===mlDay){out[d]={c:'SCR',m:mlM,t:`วิ่งยาวกลางสัปดาห์ (medium-long) ${mlM}' คุม HR โซน SCR — ไม่ต้องเร่ง ช่วยเพิ่มความอึดโดยไม่ต้องยืดลองรัน`,km:km(mlM,'SCR')};return}
     const m=Math.max(30,Math.min(90,r5(left/Math.max(1,nE))));const c=ph==='spec'&&V>300&&jE===0&&!mlM?'SCR85':'SCR';
-    out[d]={c,m,t:c==='SCR85'?'85% VCR ถ้า HR เกินให้ลดเพซ':(jE===0&&ph!=='race'&&ph!=='rec'?'+ strides 6x20" ท้ายวิ่ง + ดริลล์ 5\'':''),km:km(m,c)};jE++});
+    out[d]={c,m,t:c==='SCR85'?'85% VCR (ไม่ใช่วันเบา) ถ้า HR เกินให้ลดเพซ':(jE===0&&ph!=='race'&&ph!=='rec'?(S.wk==='speed'&&(ph==='base'||ph==='spec')&&!o.dl?'+ hill sprint 6–8×8–10" (เนินชันปานกลาง เร็วแต่ฟอร์มดี พักเดินลงเต็ม 2–3\') — ฝึกความเร็วสำรอง':'+ strides 6x20" ท้ายวิ่ง + ดริลล์ 5\''):(c==='SCR'?'วันเบา: HR ครึ่งล่างของช่วง':'')),km:km(m,c)};jE++});
   if(ph==='rec'){out={};[[3,'ARR',25,'ถ้าขายังหนักให้พักต่อ'],[5,'ARR',30,''],[LD,'SCR',A.km>40?40:50,'กลับมาวิ่งต่อเนื่องเบาๆ']].forEach(([d,c,m,t])=>out[d]={c,m,t,km:km(m,c)})}
   const res=[];
   for(const d of order){const date=addD(ws,(d+6)%7);
@@ -414,18 +427,23 @@ const secPace=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
 function zoneOf(M,d){if(d.c==='RACE')return M.Z[RPC[d.race.km]||'VCR'];if(d.c==='SPR')return M.Z.SCR;return M.Z[d.c]}
 function analyze(M,d,e){
   const ok=[],warn=[],bad=[],code=d.c==='RACE'?'RACE':d.c,z=zoneOf(M,d),km=+e.km;
+  if(e.cut&&!(km>0))return {lvl:'ok',verdict:'✅ พักตามร่างกาย',ok:['ฟังร่างกายแล้วตัดสินใจพัก ถือว่าซ้อมถูก — เป้าคือให้ร่างกายพัฒนา ไม่ใช่ทำตารางให้ครบทุกช่อง'],warn:[],bad:[],tip:'ไม่ต้องเอาระยะวันนี้ไปชดเชยวันอื่น พรุ่งนี้ดู HR ขณะพัก/ความรู้สึกขา แล้วกลับไปทำตามแผนของวันนั้น',min:0,pace:'—',sec:0,cut:true};
   let t=parseT(e.time,0);if(km&&t>0&&t/km<150)t=parseT(e.time,99);
   if(!(km>0)||!(t>0))return {err:'ใส่ระยะและเวลาให้ถูกก่อน เช่น 8.5 กม. 50:30'};
   const ps=t/km,min=t/60;
   /* ปริมาณเทียบแผน */
-  if(d.m&&code!=='RACE'){const r=min/d.m;if(r<.7)warn.push(`วิ่งได้ ${Math.round(r*100)}% ของเวลาตามแผน (${Math.round(min)}' จาก ${d.m}') — ถ้าตั้งใจตัดเพราะล้าถือว่าดี ถ้าไม่ใช่ วันถัดไปไม่ต้องชดเชย`);else if(r>1.2)warn.push(`วิ่งเกินแผน ${Math.round((r-1)*100)}% — ระวังล้าสะสม ไม่ต้องเก็บเพิ่ม`);else ok.push(`เวลา ${Math.round(min)}' ใกล้แผน ${d.m}' ✓`)}
+  if(e.cut&&d.m&&code!=='RACE')ok.push('ตั้งใจลดวันนี้เพราะล้า — ดีแล้ว ไม่ต้องชดเชยวันถัดไป');
+  else if(d.m&&code!=='RACE'){const r=min/d.m;if(r<.7)warn.push(`วิ่งได้ ${Math.round(r*100)}% ของเวลาตามแผน (${Math.round(min)}' จาก ${d.m}') — ถ้าตั้งใจตัดเพราะล้าถือว่าดี ถ้าไม่ใช่ วันถัดไปไม่ต้องชดเชย`);else if(r>1.2)warn.push(`วิ่งเกินแผน ${Math.round((r-1)*100)}% — ระวังล้าสะสม ไม่ต้องเก็บเพิ่ม`);else ok.push(`เวลา ${Math.round(min)}' ใกล้แผน ${d.m}' ✓`)}
   /* เพซ + HR */
   const cap=z?hrCap(z.hr):null,hra=+e.hr_avg||0,hrm=+e.hr_max||0,zp=z?1000/z.v:0;
   if(CONT.includes(code)&&z){
     const dv=(zp-ps)/zp;
+    if(dv>.04&&EASY.includes(code))e._fast=1;
     if(dv>.04)(EASY.includes(code)?bad:warn).push(`เพซเฉลี่ย ${secPace(ps)} เร็วกว่าเป้า ${z.pace} อยู่ ${Math.round(dv*100)}% — ${EASY.includes(code)?'วันเบาต้องเบาจริง ไม่งั้นวันคุณภาพจะไม่สด':'ช่วง MCR คุมให้ใกล้เป้า'}`);
     else if(dv<-.08)ok.push(`เพซ ${secPace(ps)} ช้ากว่าเป้า ${z.pace} — วันเบาช้าได้ ถ้า HR อยู่ในโซน`);
     else ok.push(`เพซ ${secPace(ps)} ใกล้เป้า ${z.pace} ✓`);
+    if(hra&&cap&&EASY.includes(code)&&cap.lo&&hra>cap.lo+(cap.hi-cap.lo)*.6&&hra<=cap.hi+2)warn.push(`HR เฉลี่ย ${hra} อยู่ช่วงบนของโซน (${cap.lo}–${cap.hi}) — วันเบาให้อยู่ครึ่งล่าง เลขบนคือห้ามเกิน ไม่ใช่เป้า`);
+    if(hra&&cap&&EASY.includes(code)&&hra>cap.hi+2)e._fast=1;
     if(hra&&cap){if(hra>cap.hi+2)bad.push(`HR เฉลี่ย ${hra} เกินโซน (≤${cap.hi}) — ครั้งหน้าลดเพซจน HR ลงโซน${dv<-.03?' · เพซช้าแล้วยัง HR สูง อาจล้าสะสม/ร้อน/นอนน้อย':''}`);else ok.push(`HR เฉลี่ย ${hra} อยู่ในโซน ≤${cap.hi} ✓`)}
   } else if(z){
     const wp=parseT(e.work,0);
@@ -438,10 +456,18 @@ function analyze(M,d,e){
   if(rpe&&ex){if(rpe>ex[1]+1)bad.push(`เหนื่อย RPE ${rpe} มากกว่าที่ควร (${ex[0]}–${ex[1]}) — ถ้าเป็น 2 วันติด ให้พักหรือเปลี่ยนวันคุณภาพเป็นวิ่งเบา`);else if(rpe>ex[1])warn.push(`RPE ${rpe} สูงกว่าปกติของงานนี้เล็กน้อย (${ex[0]}–${ex[1]})`);else ok.push(`RPE ${rpe} เหมาะกับงานนี้ ✓`)}
   if(e.legs==='หนัก')warn.push('ขาหนัก — ยืด/นวด นอนให้พอ ถ้ายังหนักพรุ่งนี้ ให้ลดเป็นวิ่งเบา');
   if(e.legs==='เจ็บ')bad.push('มีอาการเจ็บ — หยุดวิ่งวันถัดไป ถ้าเจ็บจุดเดิมเกิน 2–3 วัน หรือเจ็บจนเดินกะเผลก ให้พบแพทย์/นักกายภาพ');
+  /* ลองรัน: HR ลอย (decoupling) ครึ่งแรก vs ครึ่งหลังที่เพซเดิม */
+  let drift=null;const h1=+e.hr1||0,h2=+e.hr2||0;
+  if(d.long&&h1>0&&h2>0){drift=Math.round((h2-h1)/h1*1000)/10;
+    if(drift<=5)ok.push(`HR ลอย ${drift}% (ครึ่งแรก ${h1} → ครึ่งหลัง ${h2}) — ถือ HR กับเพซได้ตลอดลองรัน ความทนดี ✓`);
+    else if(drift<=8)warn.push(`HR ลอย ${drift}% (${h1} → ${h2}) — ช่วงท้ายเริ่มถือไม่อยู่ ระยะนี้ยังต้องซ้ำอีกรอบก่อนไต่ (หรือร้อน/กินน้ำ-เจลไม่พอ)`);
+    else bad.push(`HR ลอย ${drift}% (${h1} → ${h2}) — ยังไม่พร้อมไต่ลองรัน ลองรันหน้าคงระยะเดิม/สั้นลง เช็กอากาศ น้ำ และพลังงาน`)}
+  const longHold=d.long&&(e.legs==='หนัก'||e.legs==='เจ็บ'||(rpe&&ex&&rpe>ex[1]+1)||(drift!==null&&drift>8));
   const lvl=bad.length?'bad':warn.length?'warn':'ok';
   const verdict=lvl==='ok'?'✅ ตามแผน':lvl==='warn'?'⚠️ ปรับเล็กน้อย':'🔴 หนักเกินแผน/ต้องระวัง';
-  const tip=lvl==='bad'?'พรุ่งนี้: ดู HR ขณะพักตอนตื่น ถ้าสูงกว่าปกติ 5+ ครั้ง หรือนอนไม่พอ ให้เปลี่ยนเป็นวิ่งเบา/พัก':lvl==='warn'?'พรุ่งนี้ทำตามแผนได้ แต่ปรับตามข้อเตือนด้านบน':'พรุ่งนี้ทำตามแผนต่อได้เลย';
-  return {lvl,verdict,ok,warn,bad,tip,min:Math.round(min),pace:secPace(ps),sec:Math.round(t)};
+  let tip=lvl==='bad'?'พรุ่งนี้: ดู HR ขณะพักตอนตื่น ถ้าสูงกว่าปกติ 5+ ครั้ง หรือนอนไม่พอ ให้เปลี่ยนเป็นวิ่งเบา/พัก':lvl==='warn'?'พรุ่งนี้ทำตามแผนได้ แต่ปรับตามข้อเตือนด้านบน':'พรุ่งนี้ทำตามแผนต่อได้เลย';
+  if(longHold)tip='ลองรันครั้งนี้ยังฟื้นไม่ทัน/หนักเกิน — สัปดาห์หน้าคงลองรันระยะเดิม ไม่เพิ่มทั้งระยะและความเร็ว · '+tip;
+  return {lvl,verdict,ok,warn,bad,tip,min:Math.round(min),pace:secPace(ps),sec:Math.round(t),fast:!!e._fast,drift,longHold};
 }
 function weekSummary(w){
   const done=w.days.filter(d=>LOGS[ymd(d.date)]&&LOGS[ymd(d.date)].a);if(!done.length)return '';
@@ -451,15 +477,18 @@ function weekSummary(w){
   const heavy=done.filter(d=>['หนัก','เจ็บ'].includes(LOGS[ymd(d.date)].legs)).length;
   const em=done.filter(d=>EASY.includes(d.c)).reduce((s,d)=>s+LOGS[ymd(d.date)].a.min,0),am=done.reduce((s,d)=>s+LOGS[ymd(d.date)].a.min,0);
   const pct=pm?Math.round(dm/pm*100):0,ep=am?Math.round(em/am*100):0;
+  const nf=done.filter(d=>LOGS[ymd(d.date)].a.fast).length,ncut=done.filter(d=>LOGS[ymd(d.date)].cut).length,lh=done.some(d=>LOGS[ymd(d.date)].a.longHold);
   let adv='ไปต่อตามแผนได้ ✓';
   if(done.some(d=>LOGS[ymd(d.date)].legs==='เจ็บ'))adv='มีอาการเจ็บ — สัปดาห์หน้าลดปริมาณ 20–30% และตัดงานคุณภาพจนหาย';
   else if(nb>=2||heavy>=2)adv='สัปดาห์หน้าลดปริมาณ ~10% และคุมวันเบาให้เบาจริง (HR ในโซน)';
-  else if(pm&&pct<70)adv='ทำได้ไม่ถึง 70% — สัปดาห์หน้าคงปริมาณเท่าสัปดาห์นี้ ยังไม่ไต่';
+  else if(nf>=2)adv=`วันเบาเร็ว/HR สูงเกินแผน ${nf} วัน — ภาระสะสมมากกว่าที่รู้สึก วันคุณภาพจะไม่สด สัปดาห์หน้าวันเบาให้ HR อยู่ครึ่งล่างของโซน`;
+  else if(lh)adv='ลองรันยังฟื้นไม่ทัน — สัปดาห์หน้าคงลองรันระยะเดิม ไม่เพิ่มระยะหรือความเร็ว';
+  else if(pm&&pct<70)adv=ncut?'ลด/ข้ามเพราะล้า — ไม่ต้องชดเชย สัปดาห์หน้าคงปริมาณเท่าเดิมก่อน':'ทำได้ไม่ถึง 70% — สัปดาห์หน้าคงปริมาณเท่าสัปดาห์นี้ ยังไม่ไต่';
   return `<div class="wsum"><b>สรุปการบ้านสัปดาห์นี้:</b> ส่งแล้ว ${done.length}/${due.length} วัน · ทำได้ ${pct}% ของเวลาตามแผน · เบา ${ep}% / กลาง–หนัก ${100-ep}% · เตือน ${nw} · ต้องระวัง ${nb}<br><b>คำแนะนำ:</b> ${adv}</div>`;
 }
 function hwCell(d){
   const k=ymd(d.date),today=ymd(new Date());if(d.pre||!(d.m||d.race)||k>today)return '';
-  const L=LOGS[k];const b=L&&L.a?`<button type="button" class="hwb v-${L.a.lvl}" data-hw="${k}">${L.a.lvl==='ok'?'✅':L.a.lvl==='warn'?'⚠️':'🔴'} ${L.km} กม. ${L.a.pace}</button>`:`<button type="button" class="hwb" data-hw="${k}">ส่งการบ้าน</button>`;
+  const L=LOGS[k];const b=L&&L.a?`<button type="button" class="hwb v-${L.a.lvl}" data-hw="${k}">${L.a.lvl==='ok'?'✅':L.a.lvl==='warn'?'⚠️':'🔴'} ${L.a.cut?'พัก':L.km+' กม. '+L.a.pace}</button>`:`<button type="button" class="hwb" data-hw="${k}">ส่งการบ้าน</button>`;
   return b+(L&&L.coach?`<div class="fb">💬 โค้ช: ${esc(L.coach)}</div>`:'');
 }
 function render(){
@@ -468,7 +497,7 @@ function render(){
   const order=Object.keys(M.Z).sort((a,b)=>M.Z[a].v-M.Z[b].v),maxV=M.Z.EXT110.v,minV=M.Z.ARR.v*.9;
   let h=`<h2>${esc(S.name||'นักวิ่ง')} · ผลการประเมิน</h2><div class="big"><div><b>${M.v.toFixed(2)}</b> <span>VCR (ม./วินาที)</span></div><div><b>${M.Z.VCR.pace}</b> <span>เพซ VCR /กม.</span></div><div><b>${M.hrmax}</b> <span>HR สูงสุด${M.est?' (ประมาณ)':''}</span></div></div>
   <div class="ladder" role="list">${order.map(k=>{const z=M.Z[k];const w=Math.round((z.v-minV)/(maxV-minV)*100);return `<div class="rung" role="listitem"><span class="code">${k}</span><i class="${['MRP','HMRP','10KRP'].includes(k)?'k':''}" style="width:${Math.max(6,w)}%" title="${esc(z.n)}"></i><em>${z.pace}</em><small>${z.pct}% · HR ${z.hr}</small></div>`}).join('')}</div>
-  <p class="hint">แถบยิ่งยาวยิ่งเร็ว · แถบเข้ม = เพซแข่ง · % = เทียบความเร็ว VCR · HR = ช่วงต่ำสุด–สูงสุดของโซน (วันเบาต่ำกว่าช่วงได้ ห้ามเกินเพดาน)</p>`;
+  <p class="hint">แถบยิ่งยาวยิ่งเร็ว · แถบเข้ม = เพซแข่ง · % = เทียบความเร็ว VCR · HR = ช่วงต่ำสุด–สูงสุดของโซน · <b>วันเบา (ARR/SCR) อยู่ครึ่งล่างของช่วง เลขบนคือห้ามเกิน ไม่ใช่เป้า</b> — วิ่งสบายแล้วไม่ต้องเร่งให้ชนเพดาน เพราะ HR ไม่ได้วัดแรงกระแทกที่ขาสะสม · วันไหนลด/ข้ามเพราะล้า ไม่ต้องชดเชย</p>`;
   const rs=S.races.filter(r=>r.date&&r.dist);
   if(rs.length){h+=`<h2 style="margin-top:18px">เวลาคาดการณ์</h2><div class="scroll"><table class="stack"><thead><tr><th>งาน</th><th>วันที่</th><th>ระยะ</th><th class="n">คาดการณ์</th><th class="n">เป้า</th><th>ประเมิน</th></tr></thead><tbody>${rs.map(r=>{const km=+r.dist,p=M.pred(km),tg=parseT(r.target,km);let ev=r.target&&String(r.target).trim()?'<span class="bad">อ่านเวลาเป้าไม่ออก ใส่แบบ 3:50:00</span>':'<span class="hint">ใส่เวลาเป้าเพื่อประเมิน</span>';if(tg>0){const g=(p-tg)/p;let lv=g<=.02?0:g<=.05?1:2;const isA=R&&R.A&&r.date===ymd(R.A.d)&&km===R.A.km&&R.risk&&R.risk.length;if(isA&&lv<2)lv++;
       ev=['<span class="ok">ทำได้</span>','<span class="warn">ท้าทาย</span>','<span class="bad">ยังเร็วไป</span>'][lv]+(isA?`<br><span class="hint">ปรับลง 1 ขั้น: ${esc(R.risk.join(', '))}</span>`:'')}return `<tr><td>${esc(r.name||DIST[km])} ${r.pri==='A'?'⭐':''}</td><td>${r.date?thD(parseD(r.date)):''}</td><td>${DIST[km]}</td><td class="n">${hms(p)} (${pace(km*1000/p)})</td><td class="n">${tg>0?hms(tg):'—'}</td><td>${ev}</td></tr>`}).join('')}</tbody></table></div>
@@ -504,7 +533,7 @@ function findDay(k){if(!LAST||!LAST.R||!LAST.R.W)return null;for(const w of LAST
 function showRes(a,L,sent){
   const li=(x,c)=>x.map(t=>`<li class="${c}">${esc(t)}</li>`).join('');
   $('hwOut').innerHTML=a.err?`<p class="bad">${esc(a.err)}</p>`:`<div class="res"><h4 class="${a.lvl==='ok'?'ok':a.lvl==='warn'?'warn':'bad'}">${a.verdict}</h4>
-   <div>${L.km} กม. · ${hms(a.sec)} · เพซเฉลี่ย ${a.pace}/กม.${L.hr_avg?' · HR '+esc(L.hr_avg)+(L.hr_max?'/'+esc(L.hr_max):''):''}${L.rpe?' · RPE '+esc(L.rpe):''}</div>
+   <div>${a.cut?'พัก / ข้ามวันนี้':`${L.km} กม. · ${hms(a.sec)} · เพซเฉลี่ย ${a.pace}/กม.`}${L.hr_avg?' · HR '+esc(L.hr_avg)+(L.hr_max?'/'+esc(L.hr_max):''):''}${L.rpe?' · RPE '+esc(L.rpe):''}</div>
    <ul>${li(a.bad,'bad')}${li(a.warn,'warn')}${li(a.ok,'ok')}</ul><p style="margin:8px 0 0"><b>${esc(a.tip)}</b></p>
    ${sent?`<p class="hint" id="sendSt">${esc(sent)}</p>`:''}${L.coach?`<div class="fb">💬 โค้ช: ${esc(L.coach)}</div>`:''}</div>`;
   $('hwOut').hidden=false;
@@ -515,18 +544,19 @@ function openHw(k){
   $('hwPlan').textContent=`แผน: ${d.c==='RACE'?'แข่ง':d.c}${d.m?' '+d.m+"'":''}${d.km?' (~'+d.km.toFixed(1)+' กม.)':''}${z?' @'+z.pace+' HR '+z.hr:''} — ${d.t}`;
   $('hkm').value=L.km||'';$('htime').value=L.time||'';$('hwork').value=L.work||'';$('hhra').value=L.hr_avg||'';$('hhrm').value=L.hr_max||'';$('hrpe').value=L.rpe||'';$('hnote').value=L.note||'';
   [...$('hlegs').children].forEach(b=>b.classList.toggle('on',b.dataset.v===(L.legs||'ปกติ')));
+  $('hDrift').hidden=!d.long;$('hhr1').value=L.hr1||'';$('hhr2').value=L.hr2||'';$('hcut').checked=!!L.cut;
   $('hwIn').hidden=false;$('hwGo').hidden=false;$('hwDel').hidden=!LOGS[k];
   if(L.a){showRes(L.a,L)}else{$('hwOut').hidden=true;$('hwOut').innerHTML=''}
   try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}
 }
 async function sendCoach(k,L,d){
   const z=zoneOf(LAST.M,d),body={action:'submit',name:S.name||'',pin:COACH.pin,entry:{date:k,program:(d.c==='RACE'?'แข่ง ':d.c+' ')+(d.t||'').slice(0,60),plan_min:d.m||'',plan_km:d.km?d.km.toFixed(1):'',plan_pace:z?z.pace:'',plan_hr:z?z.hr:'',
-    km:L.km,time:L.time,pace:L.a.pace,hr_avg:L.hr_avg,hr_max:L.hr_max,rpe:L.rpe,legs:L.legs,note:L.note,verdict:L.a.verdict,flags:L.a.bad.concat(L.a.warn).join(' | ')}};
+    km:L.km,time:L.time,pace:L.a.pace,hr_avg:L.hr_avg,hr_max:L.hr_max,rpe:L.rpe,legs:L.legs,note:(L.cut?'[ตั้งใจลด/ข้ามเพราะล้า] ':'')+(L.a.drift!=null?`[HR ลอย ${L.a.drift}%] `:'')+(L.note||''),verdict:L.a.verdict,flags:L.a.bad.concat(L.a.warn).join(' | ')}};
   const r=await fetch(COACH_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const j=await r.json();if(!j.ok)throw new Error(j.error||'ส่งไม่สำเร็จ');return j;
 }
 $('hwGo').onclick=async()=>{
   if(!HWD)return;const {k,d}=HWD;
-  const L=Object.assign(LOGS[k]||{},{km:$('hkm').value,time:$('htime').value.trim(),work:$('hwork').value.trim(),hr_avg:$('hhra').value,hr_max:$('hhrm').value,rpe:$('hrpe').value,legs:([...$('hlegs').children].find(b=>b.classList.contains('on'))||{}).dataset?.v||'ปกติ',note:$('hnote').value.trim()});
+  const L=Object.assign(LOGS[k]||{},{km:$('hkm').value,time:$('htime').value.trim(),work:$('hwork').value.trim(),hr_avg:$('hhra').value,hr_max:$('hhrm').value,rpe:$('hrpe').value,legs:([...$('hlegs').children].find(b=>b.classList.contains('on'))||{}).dataset?.v||'ปกติ',note:$('hnote').value.trim(),hr1:$('hhr1').value,hr2:$('hhr2').value,cut:$('hcut').checked});
   const a=analyze(LAST.M,d,L);if(a.err){showRes(a,L);return}
   L.a=a;LOGS[k]=L;saveLogs();
   const canSend=COACH_API&&COACH.send==='1'&&/^\d{4,8}$/.test(COACH.pin||'')&&S.name;
